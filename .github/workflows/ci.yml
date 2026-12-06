@@ -39,3 +39,11 @@ jobs:
         with:
           name: oyd-checkin-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+      # Zebra QLn320 support is a separate build for now (spec 2026-12-07 §5.9).
+      - run: |
+          flutter build apk --release --dart-define=OYD_ZEBRA=true
+          mv build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/app-release-zebra.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oyd-checkin-zebra-apk
+          path: build/app/outputs/flutter-apk/app-release-zebra.apk

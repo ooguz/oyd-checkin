@@ -64,3 +64,24 @@ Ayarlar → Okuma kaynağı → Dahili okuyucu. C2 yalnızca Enter'ı görüyors
 | C4 | "Zaten girmiş" diyaloğu açıkken tetik | Diyalog etkilenmez | |
 | C5 | 20 hızlı okutma | Kaçan / çift yok | |
 | C6 | Yazıcı kapalıyken tetik | "Yazıcı bağlı değil." | |
+
+## D. Zebra QLn320 (Zebra derlemesi, `--dart-define=OYD_ZEBRA=true`)
+
+Önce README'deki "Zebra QLn320" adımları. Sorun olursa tanı ekranının logunu paylaşın.
+
+| # | Senaryo | Beklenen | Sonuç |
+|---|---------|----------|-------|
+| D1 | Android'de eşleştirme, sonra yazıcı adımı | "Eşleşmiş Bluetooth cihazları" altında Zebra görünür | |
+| D2 | Zebra'yı seç | Bağlanır, test baskısı adımı açılır | |
+| D3 | Tanı → Yazıcıyı hazırla | "Yazıcı hazır"; yazıcı kalibrasyon için birkaç etiket ilerletebilir | |
+| D4 | Test baskısı | Kart B1'dekiyle aynı görünür | |
+| D5 | Ortalama | Yazı etikette ortada; değilse kaydırma ile düzelir (değeri not edin) | |
+| D6 | 3 kopya | 3 etiket, tek check-in, log'da `copies: 3` | |
+| D7 | Kağıt bitmişken okutma | Turuncu "baskı alınamadı — Zebra: kağıt bitti"; kağıt takınca eski iş **kendiliğinden basılmaz**; "Tekrar bas" basar | |
+| D8 | Kapak açıkken okutma | "Zebra: kapak/kafa açık" | |
+| D9 | Yazıcıyı kapat/aç | Durum kırmızı → otomatik yeniden bağlanır | |
+| D10 | 5+ dk boşta bekle, sonra okut | Uyku modundan sonra da basar (bağlantı düşerse yeniden bağlanır) | |
+| D11 | 20 hızlı okutma | Kaçan / çift kart yok | |
+| D12 | Zebra el terminalinin dahili okuyucusuyla (C bölümü) | Aynı sonuçlar | |
+| D13 | Normal derlemeyi Zebra derlemesinin üstüne kur | Yazıcı adımı açılır, çökme yok | |
+| D14 | Yazıcı ZPL modunda değilken bağlan | "Zebra ZPL modunda değil — … Yazıcıyı hazırla" | |
