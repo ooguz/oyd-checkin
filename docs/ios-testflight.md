@@ -5,8 +5,9 @@ yüklemek içindir. Adımlar Mac'teki bir Claude Code oturumunun da izleyebilece
 şekilde yazıldı: komutlar sırayla çalıştırılır, her adımın "Beklenen" satırı
 çıktıyla karşılaştırılır.
 
-> iOS derlemesi bu belge yazılırken hiç denenmemişti (proje Linux'ta
-> geliştirildi). İlk derlemede çıkan hatalar düzeltilip bu belgeye işlenmeli.
+> İlk Mac derlemesi 2026-12-07'de alındı (macOS 15.7, Xcode 26.3, CocoaPods
+> 1.17.0, Flutter 3.47.6). Karşılaşılan sorunlar ilgili adımlara ve sondaki
+> "İlk derleme notları" bölümüne işlendi.
 
 Sabit değerler:
 
@@ -23,13 +24,19 @@ Sabit değerler:
 1. App Store'dan **Xcode**'un güncel sürümünü kurun, bir kez açıp lisansı kabul edin.
    ```bash
    sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+   sudo xcodebuild -license accept
    sudo xcodebuild -runFirstLaunch
    ```
+   Kontrol: `xcode-select -p` → `/Applications/Xcode.app/Contents/Developer`
+   (Command Line Tools'u gösteriyorsa `xcodebuild` "requires Xcode" hatası
+   verir), `xcodebuild -version` → Xcode sürümü.
    Xcode → Settings → Components'tan iOS platformu indirilmemişse indirin.
 2. Homebrew yoksa kurun (https://brew.sh), sonra:
    ```bash
    brew install cocoapods
    ```
+   CocoaPods UTF-8 olmayan bir terminalde uyarı verir/bozulabilir. `pod`
+   çalıştırılan kabukta `export LANG=en_US.UTF-8` olsun.
 3. Flutter SDK:
    ```bash
    git clone https://github.com/flutter/flutter.git -b stable ~/develop/flutter
@@ -37,7 +44,11 @@ Sabit değerler:
    echo 'export PATH="$HOME/develop/flutter/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
    flutter doctor
    ```
-   Beklenen: `Xcode` ve `CocoaPods` satırları ✓. Android satırı ✗ olabilir, önemli değil.
+   Beklenen: `Xcode` satırı ✓ (bu Flutter sürümü CocoaPods'u ayrı satırda
+   göstermiyor; `pod --version` ile kontrol edin). Android ve Chrome ✗
+   olabilir, önemli değil. Etikete göre checkout yapıldığı için Flutter
+   satırında `Channel [user-branch]` / "unknown channel" uyarısı çıkar;
+   zararsızdır, `flutter --version` 3.47.6 göstermeli.
 4. Xcode → Settings → Accounts → **+** → Apple ID: Apple Developer Program'a
    üye olan hesapla giriş yapın; ekip (Team) listede görünmeli.
 
@@ -56,14 +67,31 @@ cd <repo>
 flutter pub get
 flutter test
 ```
-Beklenen: tüm testler geçer (Linux'ta 157).
+Beklenen: tüm testler geçer (Linux'ta 157; macOS'ta 156 geçer + 1 atlanır:
+`golden: Ada Lovelace` yalnızca Linux'ta karşılaştırılır, çünkü macOS font
+kenarlarını farklı rasterize ediyor, ~%0,5 piksel farkı).
 
 ```bash
+flutter precache --ios
 cd ios && pod install && cd ..
 ```
-Beklenen: `Pod installation complete!`. "base configuration" uyarısı
-çıkarsa `ios/Flutter/Debug.xcconfig` / `Release.xcconfig` dosyalarının ilk
-satırındaki `#include? "Pods/..."` satırlarını kontrol edin.
+`pod install` elle çalıştırılacaksa önce `flutter precache --ios` gerekir
+(yoksa "Flutter.xcframework must exist" hatası). Beklenen: `Pod installation
+complete!`. İlk `pod install` `project.pbxproj`, `Runner.xcworkspace` ve
+`Podfile.lock`'u değiştirir; bunlar repoda commit'li (Pods/ klasörü değil).
+"base configuration" uyarısı çıkarsa `ios/Flutter/Debug.xcconfig` /
+`Release.xcconfig` / `Profile.xcconfig` dosyalarının ilk satırındaki
+`#include? "Pods/..."` satırlarını ve Runner hedefinin her yapılandırmasının
+bu dosyalardan birine bağlı olduğunu kontrol edin.
+
+İmzasız bir derlemeyle derleme hatası olmadığını doğrulayın:
+
+```bash
+flutter build ios --release --no-codesign
+```
+Beklenen: `✓ Built build/ios/iphoneos/Runner.app` (~20 MB, M-serisi Mac'te
+ilk derleme ~2 dk). "flutter_blue_plus does not support Swift Package
+Manager" uyarısı beklenen bir durum (eklenti CocoaPods'tan geliyor).
 
 İmzalama ekibini bir kez Xcode'da seçin:
 
@@ -129,3 +157,25 @@ ekleyebiliyorsanız, **dahili test** incelemeye hiç girmeden aynı işi görür
 
 TestFlight derlemeleri **90 gün** sonra sona erer; etkinlikten önce taze
 derleme yükleyin.
+
+## İlk derleme notları (2026-12-07)
+
+İlk Mac derlemesinde (Mac mini, Apple Silicon, macOS 15.7.5, Xcode 26.3,
+CocoaPods 1.17.0, Flutter 3.47.6) karşılaşılanlar ve yapılan düzeltmeler:
+
+- **xcode-select Command Line Tools'u gösteriyordu.** Xcode kurulu olsa da
+  `xcodebuild` çalışmıyordu; §1'deki `xcode-select -s` adımı zorunlu.
+- **Golden testi macOS'ta %0,47 farkla düşüyordu.** Golden Linux'ta (CI)
+  üretiliyor; test artık yalnızca Linux'ta karşılaştırma yapıyor
+  (`test/label/label_renderer_test.dart`, `skip: !Platform.isLinux`).
+  Golden'ı güncellemek gerekirse Linux'ta `flutter test --update-goldens`.
+- **`pod install` "Flutter.xcframework must exist" hatası.** Elle
+  `pod install` öncesi `flutter precache --ios` gerekiyor
+  (`flutter build`/`flutter run` bunu kendisi yapar).
+- **Profile yapılandırması için "base configuration" uyarısı.** Runner'ın
+  Profile yapılandırması `Release.xcconfig`'e bağlıydı. `ios/Flutter/Profile.xcconfig`
+  eklendi (`Pods-Runner.profile.xcconfig` + `Generated.xcconfig`) ve Profile
+  yapılandırması ona bağlandı. Uyarı kalktı.
+- **Pods entegrasyonu commit'lendi:** `project.pbxproj`, `Runner.xcworkspace`,
+  `Podfile.lock`.
+- `flutter build ios --release --no-codesign` hatasız tamamlandı.
