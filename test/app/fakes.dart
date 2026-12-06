@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:oyd_checkin/pretix/gateway.dart';
 import 'package:oyd_checkin/pretix/models.dart';
 import 'package:oyd_checkin/printer/b1_printer.dart';
 import 'package:oyd_checkin/printer/printer_connection.dart';
+import 'package:oyd_checkin/storage/print_log.dart';
 import 'package:oyd_checkin/storage/settings.dart';
 
 const ada = Attendee(
@@ -64,4 +66,22 @@ class FakeLabelPrinter implements LabelPrinter {
     if (failWith != null) throw failWith!;
     printed.add(text);
   }
+}
+
+/// In-memory log for widget tests (real file IO hangs inside fake async).
+class MemoryPrintLog extends PrintLog {
+  MemoryPrintLog() : super(Directory('/nonexistent'));
+  final entries = <PrintLogEntry>[];
+  int _seq = 0;
+
+  @override
+  Future<int> nextSeq() async => ++_seq;
+
+  @override
+  Future<void> append(PrintLogEntry e, {required bool enabled, DateTime? now}) async {
+    if (enabled) entries.add(e);
+  }
+
+  @override
+  Future<void> clear() async => entries.clear();
 }

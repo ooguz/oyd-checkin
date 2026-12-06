@@ -111,6 +111,13 @@ class AppServices implements SetupServices {
     return c;
   }
 
+  /// Forgets the device locally without contacting Pretix (it was revoked).
+  Future<void> forgetDevice() async {
+    await credentials.clear();
+    creds = null;
+    reloadGateway();
+  }
+
   /// Revokes the device in Pretix (best effort) and forgets it locally.
   Future<void> removeDevice() async {
     final c = creds;
