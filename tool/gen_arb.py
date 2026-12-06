@@ -36,6 +36,8 @@ S = {
  "setupPrinterHint": ("B1 yazıcıyı açın ve listeden seçin.", "Turn on the B1 printer and pick it from the list.", {}),
  "setupScanAgain": ("Yeniden tara", "Scan again", {}),
  "setupConnecting": ("Bağlanıyor…", "Connecting…", {}),
+ "setupPairedTitle": ("Eşleşmiş Bluetooth cihazları", "Paired Bluetooth devices", {}),
+ "setupPairedEmpty": ("Zebra yazıcıyı önce Android Bluetooth ayarlarından eşleştirin.", "Pair the Zebra printer in Android Bluetooth settings first.", {}),
  "setupPrinterFailed": ("Yazıcıya bağlanılamadı: {error}", "Could not connect to the printer: {error}", {"error": "String"}),
  "setupTestTitle": ("Deneme baskısı", "Test print", {}),
  "setupTestHint": ("Her şey hazır. İsterseniz bir deneme etiketi basın.", "All set. Print a test label if you like.", {}),

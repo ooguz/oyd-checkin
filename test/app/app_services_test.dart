@@ -8,6 +8,7 @@ import 'package:oyd_checkin/app/app_services.dart';
 import 'package:oyd_checkin/pretix/models.dart';
 import 'package:oyd_checkin/printer/printer_connection.dart';
 import 'package:oyd_checkin/printer/printer_driver.dart';
+import 'package:oyd_checkin/printer/printer_ref.dart';
 import 'package:oyd_checkin/storage/print_log.dart';
 import 'package:oyd_checkin/storage/secure_store.dart';
 import 'package:oyd_checkin/storage/settings.dart';
@@ -17,6 +18,30 @@ import '../printer/fake_transport.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('usePrinter with a zebra ref saves printerKind', () async {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+    final store = await SettingsStore.open();
+    final refs = <PrinterRef>[];
+    final s = AppServices.forTest(
+      settingsStore: store,
+      credentials: CredentialStore(),
+      log: PrintLog(Directory.systemTemp),
+      printer: PrinterConnectionManager(connector: (ref) async {
+        refs.add(ref);
+        return B1Driver(FakeB1());
+      }),
+      client: MockClient((r) async => http.Response('', 404)),
+    );
+    const ref = PrinterRef(kind: PrinterKind.zebra, id: '00:11', name: 'QLN');
+    await s.usePrinter(ref);
+    expect(refs.single, ref);
+    expect(store.value.printerKind, PrinterKind.zebra);
+    expect(store.value.printerId, '00:11');
+    expect(store.value.printerName, 'QLN');
+    await s.printer.forget();
+  });
 
   test('remove device clears credentials even if revoke fails', () async {
     SharedPreferences.setMockInitialValues({});

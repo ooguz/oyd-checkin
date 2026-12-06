@@ -12,10 +12,12 @@ import '../pretix/models.dart';
 import '../pretix/online_gateway.dart';
 import '../printer/b1_printer.dart';
 import '../printer/ble_transport.dart';
+import '../printer/classic_bt.dart';
 import '../build_flags.dart';
 import '../printer/printer_connection.dart';
 import '../printer/printer_driver.dart';
 import '../printer/printer_ref.dart';
+import '../printer/zebra/zebra_driver.dart';
 import '../storage/print_log.dart';
 import '../storage/secure_store.dart';
 import '../storage/settings.dart';
@@ -31,7 +33,8 @@ class AppServices implements SetupServices {
     required this.printer,
     required this.client,
     required this.creds,
-  }) {
+    ClassicBt? classicBt,
+  }) : classicBt = classicBt ?? ClassicBt() {
     checkin = CheckinController(
       printer: printer,
       log: log,
@@ -48,6 +51,7 @@ class AppServices implements SetupServices {
     required PrinterConnectionManager printer,
     required http.Client client,
     DeviceCredentials? creds,
+    ClassicBt? classicBt,
   }) =>
       AppServices._(
           settingsStore: settingsStore,
@@ -55,7 +59,8 @@ class AppServices implements SetupServices {
           log: log,
           printer: printer,
           client: client,
-          creds: creds);
+          creds: creds,
+          classicBt: classicBt);
 
   final SettingsStore settingsStore;
   final CredentialStore credentials;
@@ -63,6 +68,9 @@ class AppServices implements SetupServices {
   final PrinterConnectionManager printer;
   final http.Client client;
   final BleScanner scanner = BleScanner();
+
+  /// Classic Bluetooth bridge (Zebra build, Android); one per app.
+  final ClassicBt classicBt;
   DeviceCredentials? creds;
   late final CheckinController checkin;
 
@@ -73,22 +81,24 @@ class AppServices implements SetupServices {
     final settings = await SettingsStore.open();
     final credentials = CredentialStore();
     final dir = await getApplicationSupportDirectory();
+    final bt = ClassicBt();
     final s = AppServices._(
       settingsStore: settings,
       credentials: credentials,
       log: PrintLog(dir),
-      printer: PrinterConnectionManager(connector: _connect),
+      printer: PrinterConnectionManager(connector: (ref) => _connect(ref, bt)),
       client: http.Client(),
       creds: await credentials.read(),
+      classicBt: bt,
     );
     final ref = settings.value.printerRef(zebraEnabled: zebraEnabled);
     if (ref != null) s.printer.use(ref);
     return s;
   }
 
-  static Future<PrinterDriver> _connect(PrinterRef ref) async => switch (ref.kind) {
+  static Future<PrinterDriver> _connect(PrinterRef ref, ClassicBt bt) async => switch (ref.kind) {
         PrinterKind.b1 => B1Driver(await BleNiimbotTransport.connect(ref.id)),
-        PrinterKind.zebra => throw UnsupportedError('Zebra not wired yet'),
+        PrinterKind.zebra => ZebraDriver(await bt.connect(ref.id)),
       };
 
   @override
@@ -179,13 +189,17 @@ class AppServices implements SetupServices {
   Future<void> stopScan() => scanner.stop();
 
   @override
-  Future<void> usePrinter(DiscoveredPrinter p) async {
-    await printer.use(PrinterRef(kind: PrinterKind.b1, id: p.id, name: p.name));
+  Future<List<PairedDevice>> pairedPrinters() async =>
+      zebraEnabled && Platform.isAndroid ? classicBt.bondedDevices() : const <PairedDevice>[];
+
+  @override
+  Future<void> usePrinter(PrinterRef p) async {
+    await printer.use(p);
     if (printer.state.value != PrinterState.connected) {
       await printer.forget();
       throw PrinterDisconnected('Could not connect to ${p.name}');
     }
-    await settingsStore.save(settings.copyWith(printerId: p.id, printerName: p.name));
+    await settingsStore.save(settings.copyWith(printerId: p.id, printerName: p.name, printerKind: p.kind));
   }
 
   @override

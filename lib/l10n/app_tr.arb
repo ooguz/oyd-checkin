@@ -28,6 +28,8 @@
   "setupPrinterHint": "B1 yazıcıyı açın ve listeden seçin.",
   "setupScanAgain": "Yeniden tara",
   "setupConnecting": "Bağlanıyor…",
+  "setupPairedTitle": "Eşleşmiş Bluetooth cihazları",
+  "setupPairedEmpty": "Zebra yazıcıyı önce Android Bluetooth ayarlarından eşleştirin.",
   "setupPrinterFailed": "Yazıcıya bağlanılamadı: {error}",
   "setupTestTitle": "Deneme baskısı",
   "setupTestHint": "Her şey hazır. İsterseniz bir deneme etiketi basın.",

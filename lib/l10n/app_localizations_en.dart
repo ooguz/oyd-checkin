@@ -101,6 +101,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupConnecting => 'Connecting…';
 
   @override
+  String get setupPairedTitle => 'Paired Bluetooth devices';
+
+  @override
+  String get setupPairedEmpty =>
+      'Pair the Zebra printer in Android Bluetooth settings first.';
+
+  @override
   String setupPrinterFailed(String error) {
     return 'Could not connect to the printer: $error';
   }

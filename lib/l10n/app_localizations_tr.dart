@@ -100,6 +100,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get setupConnecting => 'Bağlanıyor…';
 
   @override
+  String get setupPairedTitle => 'Eşleşmiş Bluetooth cihazları';
+
+  @override
+  String get setupPairedEmpty =>
+      'Zebra yazıcıyı önce Android Bluetooth ayarlarından eşleştirin.';
+
+  @override
   String setupPrinterFailed(String error) {
     return 'Yazıcıya bağlanılamadı: $error';
   }

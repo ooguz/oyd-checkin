@@ -31,7 +31,9 @@ class OydCheckinApp extends StatefulWidget {
 }
 
 class _OydCheckinAppState extends State<OydCheckinApp> {
-  late bool _setupDone = widget.services.settings.printerId != null;
+  late final SetupStep? _start = setupStart(widget.services.settings,
+      hasPretix: widget.services.hasPretix, zebraEnabled: zebraEnabled);
+  late bool _setupDone = _start == null;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +46,7 @@ class _OydCheckinAppState extends State<OydCheckinApp> {
           ? HomeShell(services: widget.services)
           : SetupFlow(
               services: widget.services,
+              startAt: _start ?? SetupStep.pretix,
               onDone: () => setState(() => _setupDone = true),
             ),
     );

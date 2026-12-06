@@ -266,6 +266,18 @@ abstract class AppLocalizations {
   /// **'Connecting…'**
   String get setupConnecting;
 
+  /// No description provided for @setupPairedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paired Bluetooth devices'**
+  String get setupPairedTitle;
+
+  /// No description provided for @setupPairedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair the Zebra printer in Android Bluetooth settings first.'**
+  String get setupPairedEmpty;
+
   /// No description provided for @setupPrinterFailed.
   ///
   /// In en, this message translates to:
