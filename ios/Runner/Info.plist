@@ -6,6 +6,10 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Etiket yazıcısına bağlanmak için Bluetooth gerekir. / Bluetooth is used to connect to the label printer.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Bilet QR kodlarını okumak için kamera gerekir. / The camera is used to scan ticket QR codes.</string>
 	<key>CFBundleDisplayName</key>
 	<string>Oyd Checkin</string>
 	<key>CFBundleExecutable</key>
