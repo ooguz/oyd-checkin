@@ -31,6 +31,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionPrint => 'Print';
 
   @override
+  String get actionSave => 'Save';
+
+  @override
+  String get zebraTitle => 'Zebra diagnostics';
+
+  @override
+  String get zebraPrepare => 'Prepare printer';
+
+  @override
+  String get zebraCalibrate => 'Calibrate labels';
+
+  @override
+  String get zebraStatus => 'Status';
+
+  @override
+  String get zebraTestPrint => 'Test print';
+
+  @override
+  String get zebraShift => 'Horizontal shift (dots, −100…100)';
+
+  @override
+  String get zebraReady => 'Printer ready';
+
+  @override
+  String get settingsZebraBuild => 'Zebra build';
+
+  @override
   String get actionDelete => 'Delete';
 
   @override

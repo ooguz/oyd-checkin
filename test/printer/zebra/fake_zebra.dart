@@ -10,7 +10,7 @@ import 'package:oyd_checkin/printer/transport.dart';
 class FakeZebra implements NiimbotTransport {
   final _incoming = StreamController<Uint8List>.broadcast();
   final _connected = StreamController<bool>.broadcast();
-  Future<void> _out = Future.value();
+  Future<void>? _out; // started lazily in the caller's zone (fake async in widget tests)
   int _replyNo = 0;
   bool _closed = false;
 
@@ -81,7 +81,7 @@ class FakeZebra implements NiimbotTransport {
   void _reply(List<String> chunks) {
     final delay = _replyNo < replyDelays.length ? replyDelays[_replyNo] : Duration.zero;
     _replyNo++;
-    _out = _out.then((_) async {
+    _out = (_out ?? Future<void>.value()).then((_) async {
       await Future<void>.delayed(delay);
       for (final c in chunks) {
         if (!_closed) _incoming.add(Uint8List.fromList(latin1.encode(c)));

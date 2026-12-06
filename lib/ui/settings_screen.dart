@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../build_flags.dart';
 import '../l10n/app_localizations.dart';
 import '../storage/settings.dart';
 
@@ -18,6 +19,7 @@ class SettingsScreen extends StatefulWidget {
     required this.onShareLog,
     required this.onClearLog,
     required this.onRemoveDevice,
+    this.zebraBuild = zebraEnabled,
   });
 
   final SettingsStore store;
@@ -31,6 +33,9 @@ class SettingsScreen extends StatefulWidget {
   final VoidCallback onShareLog;
   final Future<void> Function() onClearLog;
   final Future<void> Function() onRemoveDevice;
+
+  /// Shows the "Zebra build" line (spec §5.9).
+  final bool zebraBuild;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -178,6 +183,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               }
             },
           ),
+        if (widget.zebraBuild)
+          ListTile(leading: const Icon(Icons.info_outline), title: Text(l.settingsZebraBuild)),
         const SizedBox(height: 24),
       ]),
     );

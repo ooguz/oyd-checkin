@@ -6,6 +6,8 @@ import 'l10n/app_localizations.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'label/label_renderer.dart';
+import 'printer/printer_ref.dart';
+import 'printer/zebra/zebra_driver.dart';
 import 'ui/debug_printer_screen.dart';
 import 'ui/dialogs.dart';
 import 'ui/manual_print_screen.dart';
@@ -13,6 +15,7 @@ import 'ui/scan_screen.dart';
 import 'ui/search_screen.dart';
 import 'ui/settings_screen.dart';
 import 'ui/setup/setup_flow.dart';
+import 'ui/zebra_debug_screen.dart';
 
 const oydPurple = Color(0xFF4C2447);
 
@@ -98,10 +101,17 @@ class _HomeShellState extends State<HomeShell> {
           await _connectPretix();
         },
         onDiagnostics: () async {
-          // A B1 accepts one BLE central: release it while diagnostics runs.
-          await s.printer.forget();
-          await _push((_) => const DebugPrinterScreen());
+          // A printer accepts one link: release it while diagnostics runs.
           final ref = s.settings.printerRef(zebraEnabled: zebraEnabled);
+          await s.printer.forget();
+          if (ref?.kind == PrinterKind.zebra) {
+            await _push((_) => ZebraDebugScreen(
+                  store: s.settingsStore,
+                  connect: () async => ZebraDriver(await s.classicBt.connect(ref!.id), checkLanguage: false),
+                ));
+          } else {
+            await _push((_) => const DebugPrinterScreen());
+          }
           if (ref != null) await s.printer.use(ref);
         },
         onShareLog: () => SharePlus.instance.share(ShareParams(files: [XFile(s.log.file.path)])),

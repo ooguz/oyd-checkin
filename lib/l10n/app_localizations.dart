@@ -140,6 +140,60 @@ abstract class AppLocalizations {
   /// **'Print'**
   String get actionPrint;
 
+  /// No description provided for @actionSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get actionSave;
+
+  /// No description provided for @zebraTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Zebra diagnostics'**
+  String get zebraTitle;
+
+  /// No description provided for @zebraPrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare printer'**
+  String get zebraPrepare;
+
+  /// No description provided for @zebraCalibrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Calibrate labels'**
+  String get zebraCalibrate;
+
+  /// No description provided for @zebraStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get zebraStatus;
+
+  /// No description provided for @zebraTestPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Test print'**
+  String get zebraTestPrint;
+
+  /// No description provided for @zebraShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal shift (dots, −100…100)'**
+  String get zebraShift;
+
+  /// No description provided for @zebraReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Printer ready'**
+  String get zebraReady;
+
+  /// No description provided for @settingsZebraBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Zebra build'**
+  String get settingsZebraBuild;
+
   /// No description provided for @actionDelete.
   ///
   /// In en, this message translates to:
