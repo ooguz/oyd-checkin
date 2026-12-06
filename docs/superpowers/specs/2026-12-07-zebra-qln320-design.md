@@ -1,6 +1,6 @@
 # Zebra QLn320 yazıcı desteği — tasarım
 
-Tarih: 2026-12-07 · Durum: kullanıcı onayı bekliyor
+Tarih: 2026-12-07 · Durum: onaylandı (2026-12-07), plan bekliyor
 İlgili: `docs/superpowers/specs/2026-12-06-oyd-checkin-mobile-design.md` (ana tasarım)
 
 ## 1. Amaç
@@ -272,6 +272,30 @@ değiştirebilir, kendiliğinden asla.
   desen).
 - "Etiketi kalibre et" düğmesi (§3) ayrıca kalır: rulo değişince yalnızca
   kalibrasyon yeterli.
+
+### 5.9 Derleme bayrağı (kullanıcının isteği)
+
+Zebra desteği şimdilik **ayrı bir derlemede** açılır:
+`--dart-define=OYD_ZEBRA=true`. Dart'ta
+`const zebraEnabled = bool.fromEnvironment('OYD_ZEBRA')`.
+
+- Bayrak kapalıyken (varsayılan derleme, TestFlight ve Play): eşleşmiş
+  cihazlar bölümü, Zebra tanı öğeleri ve Zebra connector'ı hiç görünmez /
+  kullanılmaz. Davranış bugünküyle aynıdır. Kayıtlı ayarlarda
+  `printerKind: zebra` varsa (Zebra derlemesinden normal derlemeye
+  geçilmişse), yazıcı seçilmemiş sayılır ve kurulumun yazıcı adımı açılır.
+- Kotlin köprüsü iki derlemede de derlenir ama yalnızca bayrak açıkken
+  Dart'tan çağrılır. (Tasarımcının kararı: ayrı Android flavor'ı yerine
+  tek bayrak. Uygulama kimliği aynı kalır; aynı telefona ikisi birlikte
+  kurulamaz, biri diğerini günceller.)
+- Ayarlar ekranındaki sürüm satırında Zebra derlemesi "(Zebra)" ekiyle
+  gösterilir.
+- CI: `android` işi iki APK üretir: `oyd-checkin-apk` (bugünkü) ve
+  `oyd-checkin-zebra-apk` (`--dart-define=OYD_ZEBRA=true`).
+- Testler: Zebra'ya özgü birim testleri bayraktan bağımsız çalışır
+  (sürücü, ZPL, ayrıştırıcı). Arayüzdeki görünürlük, bayrağı bir parametre
+  olarak alan widget'larla iki durumda da test edilir. `flutter test`
+  varsayılan bayrakla çalışır.
 
 ## 6. Test
 
