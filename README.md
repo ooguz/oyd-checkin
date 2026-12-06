@@ -1,17 +1,69 @@
-# oyd_checkin
+# OYD Check-in
 
-A new Flutter project.
+Etkinlik girişinde **laptop olmadan** check-in: telefon bileti okur, [Pretix](https://pretix.eu)'te
+check-in yapar ve **NIIMBOT B1** etiket yazıcısına **Bluetooth** ile isim etiketi basar.
+Android ve iOS (Flutter). Masaüstü sürüm: [ooguz/niimbot-printer](https://github.com/ooguz/niimbot-printer).
 
-## Getting Started
+Özellikler:
 
-This project is a starting point for a Flutter application.
+- Kamera ile sürekli QR okuma → Pretix `checkinrpc/redeem` → etiket
+- Zaten girmiş bilet için "yine de bas?", isim/sipariş koduyla **arama**, Pretix'siz **elle baskı**, **tekrar bas**
+- Basmadan önce metni onaylama (isteğe bağlı)
+- Masaüstüyle aynı etiket görünümü (384×240, Bitter, sığana kadar küçülen yazı)
+- Telefonda JSONL baskı logu, paylaş menüsüyle dışa aktarma
+- Türkçe / İngilizce arayüz
 
-A few resources to get you started if this is your first Flutter project:
+Tasarım: `docs/superpowers/specs/2026-12-06-oyd-checkin-mobile-design.md`.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Etkinlik öncesi kurulum (Pretix tarafı)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+1. Pretix yönetim panelinde **Organizatör → Cihazlar → Yeni cihaz** oluşturun.
+   - Cihazın erişebileceği etkinlikleri seçin.
+   - **Güvenlik profili:** check-in ve **arama** yapabilen bir profil seçin
+     (ör. "Full device access" / pretixSCAN profili). Kiosk veya sipariş verisini gizleyen
+     profiller arama yapamaz; uygulama bu durumda "Bu cihazın arama yetkisi yok" der.
+2. Panel bir **kurulum QR kodu** gösterir. Bu kod **tek kullanımlıktır**; her telefon için ayrı cihaz oluşturun.
+3. Etkinlik sonrası (veya telefon kaybolursa) cihazı panelden **iptal edin**. Uygulamada
+   **Ayarlar → Cihaz bağlantısını kaldır** da cihazı iptal etmeyi dener.
+
+## Telefonda kurulum
+
+1. Uygulamayı açın, Pretix kurulum QR'ını okutun (veya adres + kodu elle girin).
+   Pretix kullanmayacaksanız **Pretix olmadan devam et** (yalnızca elle baskı).
+2. Etkinliği ve check-in listesini (en az bir) seçin.
+3. B1'i açın, listeden seçin. Uygulama yazıcıyı hatırlar ve bağlantı koparsa kendisi yeniden bağlanır.
+4. İsterseniz deneme etiketi basın.
+
+Bir B1 aynı anda **tek telefona** bağlanabilir: her masa = bir telefon + bir B1.
+
+## Baskı logu
+
+Her baskı uygulamanın kendi alanındaki `print.log` dosyasına (JSONL) yazılır;
+alanlar masaüstüyle uyumludur, ek olarak `reprint`, `lookup` (`scan`/`search`),
+`device_name`, `printer_name`. **Ayarlar → Logu paylaş / Logu temizle**.
+Log isim içerir; Android'de yedeklemeye dahil edilmez.
+
+## Geliştirme
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter run            # bağlı telefonda
+```
+
+- Arayüz metinleri: `tool/gen_arb.py` (tek tablo) → `python3 tool/gen_arb.py && flutter gen-l10n`
+- Protokol referans baytları: `python3 tool/gen_golden_packets.py`
+- Yazıcı sorunları için **Ayarlar → Yazıcı tanı ekranı**: tarama, bağlanma, test deseni,
+  paket zamanlamaları ve gönderilen/alınan paketlerin hex dökümü (paylaşılabilir).
+
+### Yayın
+
+- Android: `flutter build apk --release` / `flutter build appbundle` (imzalama ayarları
+  `android/key.properties` ile, depoya eklenmez). Play dahili test + GitHub Releases'te APK.
+- iOS: macOS'ta `flutter build ipa`, TestFlight'a yükleme. Deployment target 15.0.
+- CI (`.github/workflows/ci.yml`): analyze, test, imzasız release APK.
+
+## Lisans
+
+GPL-3.0-or-later. Üçüncü taraf bileşenler: `THIRD_PARTY_NOTICES.md`.

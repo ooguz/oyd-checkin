@@ -11,7 +11,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Bilet QR kodlarını okumak için kamera gerekir. / The camera is used to scan ticket QR codes.</string>
 	<key>CFBundleDisplayName</key>
-	<string>Oyd Checkin</string>
+	<string>OYD Check-in</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
