@@ -98,6 +98,17 @@ void main() {
     expect(cleared, 0);
   });
 
+  testWidgets('scan source can be switched to hardware', (t) async {
+    await open(t);
+    final tile = find.text('Dahili okuyucu');
+    await t.scrollUntilVisible(tile, 200, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(tile);
+    await t.pumpAndSettle();
+    await t.tap(tile);
+    await t.pump();
+    expect(store.value.scanSource, ScanSource.hardware);
+  });
+
   testWidgets('without pretix offers to connect', (t) async {
     await open(t, hasPretix: false);
     expect(find.text('Pretix cihazı bağla'), findsOneWidget);

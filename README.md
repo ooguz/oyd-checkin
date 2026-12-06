@@ -6,7 +6,7 @@ Android ve iOS (Flutter). Masaüstü sürüm: [ooguz/niimbot-printer](https://gi
 
 Özellikler:
 
-- Kamera ile sürekli QR okuma → Pretix `checkinrpc/redeem` → etiket
+- Kamera ile sürekli QR okuma (veya Zebra gibi terminallerde dahili okuyucu) → Pretix `checkinrpc/redeem` → etiket
 - Zaten girmiş bilet için "yine de bas?", isim/sipariş koduyla **arama**, Pretix'siz **elle baskı**, **tekrar bas**
 - Basmadan önce metni onaylama (isteğe bağlı)
 - Masaüstüyle aynı etiket görünümü (384×240, Bitter, sığana kadar küçülen yazı)
@@ -35,6 +35,20 @@ Tasarım: `docs/superpowers/specs/2026-12-06-oyd-checkin-mobile-design.md`.
 4. İsterseniz deneme etiketi basın.
 
 Bir B1 aynı anda **tek telefona** bağlanabilir: her masa = bir telefon + bir B1.
+
+## Dahili okuyucu (Zebra vb. el terminalleri)
+
+Kamera yerine terminalin dahili okuyucusu kullanılabilir: **Ayarlar → Okuma kaynağı → Dahili okuyucu**.
+Okuyucu kodu klavye gibi gönderir (keystroke), sonuna Enter ekler. Zebra'da bir kez **DataWedge** ayarı gerekir:
+
+1. DataWedge → yeni profil (ör. "OYD Check-in").
+2. **Associated apps:** `tr.org.oyd.checkin`, aktivite `*`.
+3. **Barcode input:** açık; *Decoders* içinde **QR Code** açık.
+4. **Keystroke output:** açık; *Basic data formatting* → **Send ENTER key** açık.
+5. **Intent output:** kapalı.
+
+Aynı mekanizma telefona bağlı Bluetooth HID (klavye modlu) okuyucularla da çalışır.
+Kurulumdaki Pretix cihaz QR'ı da okuyucuyla okutulabilir.
 
 ## Baskı logu
 

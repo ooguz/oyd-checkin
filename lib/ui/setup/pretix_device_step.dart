@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../pretix/models.dart';
 import '../../pretix/secret.dart';
+import '../../scan/wedge_listener.dart';
 import '../code_scanner.dart';
 import 'setup_flow.dart';
 
@@ -76,7 +77,11 @@ class _PretixDeviceStepState extends State<PretixDeviceStep> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return ListView(children: [
+    // A built-in (keyboard-wedge) scanner can read the setup QR as well.
+    return WedgeListener(
+      active: !_manual && (ModalRoute.of(context)?.isCurrent ?? true),
+      onCode: _onCode,
+      child: ListView(children: [
       Text(l.setupPretixHint),
       const SizedBox(height: 12),
       if (!_manual) SizedBox(height: 260, child: widget.scannerBuilder(context, _onCode)),
@@ -101,6 +106,7 @@ class _PretixDeviceStepState extends State<PretixDeviceStep> {
       ],
       const SizedBox(height: 24),
       OutlinedButton(onPressed: _busy ? null : widget.onNext, child: Text(l.setupSkipPretix)),
-    ]);
+    ]),
+    );
   }
 }

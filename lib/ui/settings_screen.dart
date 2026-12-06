@@ -111,6 +111,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             leading: const Icon(Icons.bug_report),
             title: Text(l.settingsDiagnostics),
             onTap: widget.onDiagnostics),
+        _header(l.settingsScanSource),
+        RadioGroup<ScanSource>(
+          groupValue: s.scanSource,
+          onChanged: (v) => _save(s.copyWith(scanSource: v)),
+          child: Column(children: [
+            RadioListTile<ScanSource>(value: ScanSource.camera, title: Text(l.scanSourceCamera)),
+            RadioListTile<ScanSource>(value: ScanSource.hardware, title: Text(l.scanSourceHardware)),
+          ]),
+        ),
         _header(l.settingsBadge),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),

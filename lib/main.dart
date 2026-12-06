@@ -110,6 +110,7 @@ class _HomeShellState extends State<HomeShell> {
         controller: s.checkin,
         printer: s.printer,
         eventName: s.settings.eventName,
+        scanSource: s.settings.scanSource,
         previewer: _previewer,
         onSearch: () => _push((_) => SearchScreen(controller: s.checkin)),
         onManual: () => _push((_) => ManualPrintScreen(controller: s.checkin, previewer: _previewer)),

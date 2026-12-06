@@ -4,6 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../label/label_renderer.dart';
 
+/// Where ticket codes come from (spec §7.11).
+enum ScanSource { camera, hardware }
+
 /// User-adjustable settings (spec §7.9). Immutable; change with [copyWith].
 class AppSettings {
   const AppSettings({
@@ -22,6 +25,7 @@ class AppSettings {
     this.loggingEnabled = true,
     this.printerId,
     this.printerName,
+    this.scanSource = ScanSource.camera,
   });
 
   final String? eventSlug;
@@ -39,6 +43,7 @@ class AppSettings {
   final bool loggingEnabled;
   final String? printerId;
   final String? printerName;
+  final ScanSource scanSource;
 
   LabelSpec get labelSpec => LabelSpec(
       width: labelWidth, height: labelHeight, fontSize: fontSize.toDouble(), bold: bold);
@@ -61,6 +66,7 @@ class AppSettings {
     bool? loggingEnabled,
     Object? printerId = _unset,
     Object? printerName = _unset,
+    ScanSource? scanSource,
   }) =>
       AppSettings(
         eventSlug: identical(eventSlug, _unset) ? this.eventSlug : eventSlug as String?,
@@ -78,6 +84,7 @@ class AppSettings {
         loggingEnabled: loggingEnabled ?? this.loggingEnabled,
         printerId: identical(printerId, _unset) ? this.printerId : printerId as String?,
         printerName: identical(printerName, _unset) ? this.printerName : printerName as String?,
+        scanSource: scanSource ?? this.scanSource,
       );
 
   Map<String, dynamic> toJson() => {
@@ -96,6 +103,7 @@ class AppSettings {
         'loggingEnabled': loggingEnabled,
         'printerId': printerId,
         'printerName': printerName,
+        'scanSource': scanSource.name,
       };
 
   /// Reads JSON and clamps every value into its allowed range.
@@ -127,6 +135,7 @@ class AppSettings {
       loggingEnabled: b('loggingEnabled', d.loggingEnabled),
       printerId: s('printerId'),
       printerName: s('printerName'),
+      scanSource: s('scanSource') == ScanSource.hardware.name ? ScanSource.hardware : ScanSource.camera,
     );
   }
 }

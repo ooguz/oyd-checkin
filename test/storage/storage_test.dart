@@ -65,6 +65,15 @@ void main() {
       expect(s.fontSize, 8);
     });
 
+    test('settings scanSource round-trip and unknown falls back to camera', () async {
+      final store = await SettingsStore.open();
+      expect(store.value.scanSource, ScanSource.camera);
+      await store.save(store.value.copyWith(scanSource: ScanSource.hardware));
+      expect((await SettingsStore.open()).value.scanSource, ScanSource.hardware);
+      SharedPreferences.setMockInitialValues({'settings_v1': jsonEncode({'scanSource': 'laser'})});
+      expect((await SettingsStore.open()).value.scanSource, ScanSource.camera);
+    });
+
     test('corrupt json falls back to defaults', () async {
       SharedPreferences.setMockInitialValues({'settings_v1': '{nope'});
       expect((await SettingsStore.open()).value.density, 3);

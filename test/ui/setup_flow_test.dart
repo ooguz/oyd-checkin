@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oyd_checkin/pretix/models.dart';
 import 'package:oyd_checkin/printer/ble_transport.dart';
@@ -86,6 +87,18 @@ void main() {
     expect(find.text('Bu bir Pretix cihaz kurulum kodu değil.'), findsOneWidget);
     expect(find.text('Pretix cihazını bağla'), findsOneWidget);
     expect(svc.initialized, isNull);
+  });
+
+  testWidgets('setup QR from a wedge scanner is accepted', (t) async {
+    await t.pumpWidget(flow());
+    const code = '{"handshake_version":1,"url":"https://k","token":"x"}';
+    for (final ch in code.split('')) {
+      // The scanner's character is what matters; the key itself is arbitrary.
+      await t.sendKeyEvent(LogicalKeyboardKey.keyA, character: ch);
+    }
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(svc.initialized?.token, 'x');
   });
 
   testWidgets('rejected setup code explains single use', (t) async {
