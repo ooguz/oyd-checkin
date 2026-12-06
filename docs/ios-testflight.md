@@ -115,7 +115,7 @@ bulunduğunu kontrol edin (`docs/verification/e2e-checklist.md` A bölümü).
 ```bash
 flutter build ipa --release --build-number=1
 ```
-Beklenen: `build/ios/ipa/*.ipa`. Her yeni yüklemede `--build-number`
+Beklenen: `✓ Built IPA to build/ios/ipa` (~23 MB, arşiv+IPA ~2 dk). Her yeni yüklemede `--build-number`
 artmalı (2, 3, …); kullanıcıya görünen sürüm `pubspec.yaml`'daki `1.0.0`.
 
 Yükleme (biri yeterli):
@@ -179,3 +179,11 @@ CocoaPods 1.17.0, Flutter 3.47.6) karşılaşılanlar ve yapılan düzeltmeler:
 - **Pods entegrasyonu commit'lendi:** `project.pbxproj`, `Runner.xcworkspace`,
   `Podfile.lock`.
 - `flutter build ios --release --no-codesign` hatasız tamamlandı.
+- **Team seçimi:** Xcode `DEVELOPMENT_TEAM = 37JDFKG2P3`'ü Runner'ın üç
+  yapılandırmasına yazdı ve proje dosyasını kendi biçimine çevirdi
+  (`objectVersion = 60`). Bu değişiklik commit'lendi.
+- **`flutter build ipa --release --build-number=1` başarılı:** arşiv
+  182 MB, `.ipa` 23,2 MB. Otomatik imzalama ek bir adım gerektirmedi.
+  Tek uyarı: "Launch image is set to the default placeholder". Yüklemeye
+  engel değil ama mağaza öncesi `ios/Runner/Assets.xcassets/LaunchImage.imageset`
+  değiştirilmeli.
