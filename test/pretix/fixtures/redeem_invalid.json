@@ -1,0 +1,11 @@
+{
+ "status": "error",
+ "reason": "invalid",
+ "reason_explanation": null,
+ "require_attention": false,
+ "list": {
+  "id": 44,
+  "name": "Giriş",
+  "event": "oyd2026"
+ }
+}

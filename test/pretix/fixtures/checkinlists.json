@@ -1,0 +1,14 @@
+{
+ "count": 2,
+ "next": null,
+ "results": [
+  {
+   "id": 44,
+   "name": "Giriş"
+  },
+  {
+   "id": 45,
+   "name": "Atölye"
+  }
+ ]
+}

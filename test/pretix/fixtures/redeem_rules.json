@@ -1,0 +1,22 @@
+{
+ "status": "error",
+ "reason": "rules",
+ "reason_explanation": "Yalnızca öğleden sonra",
+ "require_attention": false,
+ "position": {
+  "id": 23442,
+  "order": "ABC12",
+  "positionid": 1,
+  "item": 1345,
+  "variation": null,
+  "attendee_name": "Ada Lovelace",
+  "company": "OYD",
+  "secret": "z3fsn8jyufm5kpk768q69gkbyr5f4h6w",
+  "checkins": []
+ },
+ "list": {
+  "id": 44,
+  "name": "Giriş",
+  "event": "oyd2026"
+ }
+}

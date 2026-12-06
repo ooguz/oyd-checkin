@@ -1,0 +1,41 @@
+{
+ "count": 2,
+ "next": null,
+ "results": [
+  {
+   "id": 23442,
+   "order": "ABC12",
+   "positionid": 1,
+   "item": 1345,
+   "variation": null,
+   "attendee_name": "Ada Lovelace",
+   "company": "OYD",
+   "secret": "z3fsn8jyufm5kpk768q69gkbyr5f4h6w",
+   "checkins": []
+  },
+  {
+   "id": 23443,
+   "order": "XYZ99",
+   "positionid": 1,
+   "item": 1345,
+   "variation": null,
+   "attendee_name": "Grace Hopper",
+   "company": "OYD",
+   "secret": "z3fsn8jyufm5kpk768q69gkbyr5f4h6w",
+   "checkins": [
+    {
+     "id": 1,
+     "list": 44,
+     "datetime": "2026-12-06T10:00:00Z",
+     "type": "entry"
+    },
+    {
+     "id": 2,
+     "list": 44,
+     "datetime": "2026-12-06T11:30:00Z",
+     "type": "entry"
+    }
+   ]
+  }
+ ]
+}

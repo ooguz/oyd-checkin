@@ -1,0 +1,20 @@
+{
+ "count": 3,
+ "next": "https://kayit.example.org/api/v1/organizers/oyd/events/?page=2",
+ "previous": null,
+ "results": [
+  {
+   "slug": "oyd2026",
+   "name": {
+    "tr": "OYD 2026",
+    "en": "OYD 2026 (EN)"
+   }
+  },
+  {
+   "slug": "only-en",
+   "name": {
+    "en": "Only English"
+   }
+  }
+ ]
+}
