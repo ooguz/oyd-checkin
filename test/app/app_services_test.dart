@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:oyd_checkin/app/app_services.dart';
 import 'package:oyd_checkin/pretix/models.dart';
 import 'package:oyd_checkin/printer/printer_connection.dart';
+import 'package:oyd_checkin/printer/printer_driver.dart';
 import 'package:oyd_checkin/storage/print_log.dart';
 import 'package:oyd_checkin/storage/secure_store.dart';
 import 'package:oyd_checkin/storage/settings.dart';
@@ -31,7 +32,7 @@ void main() {
       settingsStore: store,
       credentials: creds,
       log: PrintLog(Directory.systemTemp),
-      printer: PrinterConnectionManager(connector: (_) async => FakeB1()),
+      printer: PrinterConnectionManager(connector: (_) async => B1Driver(FakeB1())),
       client: MockClient((r) async {
         calls.add(r.url.path);
         throw http.ClientException('offline');

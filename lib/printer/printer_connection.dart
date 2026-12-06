@@ -5,7 +5,8 @@ import 'package:flutter/foundation.dart';
 import '../label/label_renderer.dart';
 import '../storage/settings.dart';
 import 'b1_printer.dart';
-import 'transport.dart';
+import 'printer_driver.dart';
+import 'printer_ref.dart';
 
 enum PrinterState { none, connecting, connected, disconnected }
 
@@ -25,22 +26,18 @@ class PrinterConnectionManager implements LabelPrinter {
     required this.connector,
     this.heartbeatInterval = const Duration(seconds: 5),
     this.reconnectDelay = const Duration(seconds: 2),
-    this.timings = const PrinterTimings(),
     this.render = renderLabel,
   });
 
-  final Future<NiimbotTransport> Function(String id) connector;
+  final Future<PrinterDriver> Function(PrinterRef ref) connector;
   final Duration heartbeatInterval;
   final Duration reconnectDelay;
-  final PrinterTimings timings;
   final Renderer render;
 
   final _state = ValueNotifier<PrinterState>(PrinterState.none);
-  String? _id;
-  String? _name;
+  PrinterRef? _ref;
   int _generation = 0; // bumps on use/forget so stale callbacks are ignored
-  NiimbotTransport? _transport;
-  B1Printer? _printer;
+  PrinterDriver? _printer;
   StreamSubscription<bool>? _linkSub;
   Timer? _heartbeat;
   Timer? _retry;
@@ -51,21 +48,22 @@ class PrinterConnectionManager implements LabelPrinter {
   ValueListenable<PrinterState> get state => _state;
 
   @override
-  String? get printerName => _name;
+  String? get printerName => _ref?.name;
 
-  /// Remembers [deviceId] and connects; returns after the first attempt.
-  Future<void> use(String deviceId, String name) async {
+  /// The remembered printer, if any.
+  PrinterRef? get current => _ref;
+
+  /// Remembers [ref] and connects; returns after the first attempt.
+  Future<void> use(PrinterRef ref) async {
     await _teardown();
     final gen = ++_generation;
-    _id = deviceId;
-    _name = name;
+    _ref = ref;
     await _connect(gen);
   }
 
   Future<void> forget() async {
     _generation++;
-    _id = null;
-    _name = null;
+    _ref = null;
     await _teardown();
     _state.value = PrinterState.none;
   }
@@ -75,8 +73,7 @@ class PrinterConnectionManager implements LabelPrinter {
     _heartbeat?.cancel();
     await _linkSub?.cancel();
     _linkSub = null;
-    final t = _transport;
-    _transport = null;
+    final t = _printer;
     _printer = null;
     if (t != null) {
       try {
@@ -88,26 +85,20 @@ class PrinterConnectionManager implements LabelPrinter {
   }
 
   Future<void> _connect(int gen) async {
-    final id = _id;
-    if (id == null || gen != _generation) return;
+    final ref = _ref;
+    if (ref == null || gen != _generation) return;
     _state.value = PrinterState.connecting;
     try {
-      final t = await connector(id);
+      final p = await connector(ref);
       if (gen != _generation) {
-        await t.close();
+        await p.close();
         return;
       }
-      _transport = t;
-      final p = B1Printer(t, timings: timings);
       _printer = p;
-      _linkSub = t.connected.listen((up) {
+      _linkSub = p.connected.listen((up) {
         if (!up) _onDrop(gen);
       });
-      try {
-        await p.negotiate();
-      } on PrinterTimeout {
-        // Some firmware may not answer 0xC1; printing still works.
-      }
+      await p.open();
       if (gen != _generation) return;
       _missed = 0;
       _state.value = PrinterState.connected;
@@ -148,7 +139,8 @@ class PrinterConnectionManager implements LabelPrinter {
     _printing = true;
     try {
       final r = await render(text, s.labelSpec);
-      await p.print(r.bitmap, copies: s.copies, density: s.density, labelType: s.labelType);
+      await p.print(r.bitmap,
+          copies: s.copies, density: s.density, labelType: s.labelType, shiftDots: s.zebraShiftDots);
     } finally {
       _printing = false;
     }

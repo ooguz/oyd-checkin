@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app/app_services.dart';
+import 'build_flags.dart';
 import 'l10n/app_localizations.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -97,8 +98,8 @@ class _HomeShellState extends State<HomeShell> {
           // A B1 accepts one BLE central: release it while diagnostics runs.
           await s.printer.forget();
           await _push((_) => const DebugPrinterScreen());
-          final id = s.settings.printerId;
-          if (id != null) await s.printer.use(id, s.settings.printerName ?? id);
+          final ref = s.settings.printerRef(zebraEnabled: zebraEnabled);
+          if (ref != null) await s.printer.use(ref);
         },
         onShareLog: () => SharePlus.instance.share(ShareParams(files: [XFile(s.log.file.path)])),
         onClearLog: s.log.clear,

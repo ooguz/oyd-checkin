@@ -12,7 +12,10 @@ import '../pretix/models.dart';
 import '../pretix/online_gateway.dart';
 import '../printer/b1_printer.dart';
 import '../printer/ble_transport.dart';
+import '../build_flags.dart';
 import '../printer/printer_connection.dart';
+import '../printer/printer_driver.dart';
+import '../printer/printer_ref.dart';
 import '../storage/print_log.dart';
 import '../storage/secure_store.dart';
 import '../storage/settings.dart';
@@ -74,14 +77,19 @@ class AppServices implements SetupServices {
       settingsStore: settings,
       credentials: credentials,
       log: PrintLog(dir),
-      printer: PrinterConnectionManager(connector: (id) => BleNiimbotTransport.connect(id)),
+      printer: PrinterConnectionManager(connector: _connect),
       client: http.Client(),
       creds: await credentials.read(),
     );
-    final id = settings.value.printerId;
-    if (id != null) s.printer.use(id, settings.value.printerName ?? id);
+    final ref = settings.value.printerRef(zebraEnabled: zebraEnabled);
+    if (ref != null) s.printer.use(ref);
     return s;
   }
+
+  static Future<PrinterDriver> _connect(PrinterRef ref) async => switch (ref.kind) {
+        PrinterKind.b1 => B1Driver(await BleNiimbotTransport.connect(ref.id)),
+        PrinterKind.zebra => throw UnsupportedError('Zebra not wired yet'),
+      };
 
   @override
   bool get hasPretix => creds != null;
@@ -172,7 +180,7 @@ class AppServices implements SetupServices {
 
   @override
   Future<void> usePrinter(DiscoveredPrinter p) async {
-    await printer.use(p.id, p.name);
+    await printer.use(PrinterRef(kind: PrinterKind.b1, id: p.id, name: p.name));
     if (printer.state.value != PrinterState.connected) {
       await printer.forget();
       throw PrinterDisconnected('Could not connect to ${p.name}');
