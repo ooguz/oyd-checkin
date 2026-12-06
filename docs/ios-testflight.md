@@ -187,3 +187,9 @@ CocoaPods 1.17.0, Flutter 3.47.6) karşılaşılanlar ve yapılan düzeltmeler:
   Tek uyarı: "Launch image is set to the default placeholder". Yüklemeye
   engel değil ama mağaza öncesi `ios/Runner/Assets.xcassets/LaunchImage.imageset`
   değiştirilmeli.
+- **`project.pbxproj` yorum farkları:** Xcode ve CocoaPods dosyayı biraz
+  farklı yazıyor (Swift paketi yorumundaki yol, boş `inputPaths`/`outputPaths`).
+  Yalnızca biçim farkı. Her derlemede `pod install` çalıştığı için repoda
+  CocoaPods'un yazdığı hâli tutuluyor. Xcode açıldıktan sonra bu satırlarda
+  `git diff` görürseniz `git checkout ios/Runner.xcodeproj/project.pbxproj`
+  ile geri alabilirsiniz (gerçek bir ayar değiştirmediyseniz).
