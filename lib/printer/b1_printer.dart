@@ -127,14 +127,22 @@ class B1Printer {
     }
   }
 
-  /// Retries while the printer answers `[0x00]` (busy) or not at all.
+  /// After this many consecutive unanswered attempts the printer is
+  /// considered gone (a busy printer answers `[0x00]` instead).
+  static const maxSilentAttempts = 3;
+
+  /// Retries while the printer answers `[0x00]` (busy); gives up with
+  /// [PrinterTimeout] after [maxSilentAttempts] attempts in a row without any
+  /// reply, so an unresponsive printer fails in seconds, not minutes.
   Future<void> _untilAck(NiimbotPacket p) async {
+    var silent = 0;
     for (var i = 0; i < timings.nakMaxAttempts; i++) {
       try {
         final r = await _request(p);
+        silent = 0;
         if (!(r.data.length == 1 && r.data[0] == 0) && r.data.isNotEmpty) return;
       } on PrinterTimeout {
-        // busy, retry
+        if (++silent >= maxSilentAttempts) rethrow;
       }
       await Future<void>.delayed(timings.nakRetryDelay);
     }

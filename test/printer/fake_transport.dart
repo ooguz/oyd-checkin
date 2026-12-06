@@ -27,6 +27,9 @@ class FakeB1 implements NiimbotTransport {
   /// Drop the connection when this command is received.
   int? disconnectOn;
 
+  /// Never answer anything (connected but unresponsive printer).
+  bool mute = false;
+
   int connectResult = 1;
   int _page = 0;
   bool _silent = false;
@@ -66,7 +69,7 @@ class FakeB1 implements NiimbotTransport {
       dropConnection();
       return;
     }
-    if (_silent) return;
+    if (_silent || mute) return;
     if (silentAfter == p.command) _silent = true;
     switch (p.command) {
       case 0x21:

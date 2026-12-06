@@ -67,6 +67,33 @@ void main() {
     expect(sw.elapsed, lessThan(const Duration(seconds: 2)));
   });
 
+  test('printer silent from the first command times out after a few attempts', () async {
+    final fake = FakeB1()..mute = true;
+    const timings = PrinterTimings(
+      packetInterval: Duration.zero,
+      responseTimeout: Duration(milliseconds: 20),
+      nakRetryDelay: Duration(milliseconds: 1),
+      nakMaxAttempts: 80,
+    );
+    final sw = Stopwatch()..start();
+    await expectLater(B1Printer(fake, timings: timings).print(bmp()), throwsA(isA<PrinterTimeout>()));
+    expect(sw.elapsed, lessThan(const Duration(milliseconds: 500)));
+    expect(fake.commands.where((c) => c == 0x21).length, lessThanOrEqualTo(3));
+  });
+
+  test('NAKs still get the full retry budget', () async {
+    final fake = FakeB1()..nakDensity = 10;
+    const timings = PrinterTimings(
+      packetInterval: Duration.zero,
+      responseTimeout: Duration(milliseconds: 50),
+      nakRetryDelay: Duration(milliseconds: 1),
+      nakMaxAttempts: 80,
+      statusPollInterval: Duration(milliseconds: 1),
+    );
+    await B1Printer(fake, timings: timings).print(bmp());
+    expect(fake.commands.where((c) => c == 0x21), hasLength(11));
+  });
+
   test('disconnect during print throws PrinterDisconnected', () async {
     final fake = FakeB1()..disconnectOn = 0xE3;
     await expectLater(

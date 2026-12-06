@@ -84,8 +84,12 @@ class CheckinController extends ChangeNotifier {
 
   bool get _printerReady => printer.state.value == PrinterState.connected;
 
+  /// A dialog is waiting for the operator; new scans must not replace it.
+  bool get _decisionPending =>
+      _state.result is NeedsVerification || _state.result is AlreadyRedeemed;
+
   Future<void> onScan(String raw) async {
-    if (_state.busy) return;
+    if (_state.busy || _decisionPending) return;
     if (parseSetupHandshake(raw) != null) {
       _set(result: const SetupCodeScanned());
       return;
@@ -103,7 +107,7 @@ class CheckinController extends ChangeNotifier {
   }
 
   Future<void> redeemFromSearch(Attendee a) async {
-    if (_state.busy || _gw == null) return;
+    if (_state.busy || _decisionPending || _gw == null) return;
     if (!_printerReady) {
       _set(result: const PrinterNotReady());
       return;
@@ -156,6 +160,10 @@ class CheckinController extends ChangeNotifier {
       result = const DeviceRevoked();
     } on PretixHttpException catch (e) {
       result = Rejected('http_${e.status}', null);
+    } on Object catch (e) {
+      // Never leave the screen stuck in "busy" on an unexpected error.
+      debugPrint('redeem failed unexpectedly: $e');
+      result = Rejected('error', e.toString());
     }
     _set(busy: false, result: result);
   }
@@ -170,13 +178,14 @@ class CheckinController extends ChangeNotifier {
       await printer.printText(label, s);
     } on PrinterException catch (e) {
       return PrintFailed(label, e.message, checkedIn: checkedIn);
-    } on Exception catch (e) {
+    } on Object catch (e) {
       return PrintFailed(label, e.toString(), checkedIn: checkedIn);
     }
-    final seq = await log.nextSeq();
     final a = job.attendee;
     final pretix = job.source == 'pretix';
+    var seq = 0;
     try {
+      seq = await log.nextSeq();
       await log.append(
         PrintLogEntry(
           name: label,
@@ -216,8 +225,11 @@ class CheckinController extends ChangeNotifier {
   void cancelVerification() {
     final r = _state.result;
     if (r is! NeedsVerification) return;
+    // "Tekrar bas" on the resulting banner must print *this* attendee.
+    final job = _job;
+    if (job != null) _lastJob = job;
     _job = null;
-    _set(result: CheckedInNotPrinted(r.attendee));
+    _set(result: CheckedInNotPrinted(r.attendee), lastLabel: r.label);
   }
 
   Future<void> confirmPrintAlreadyRedeemed() async {

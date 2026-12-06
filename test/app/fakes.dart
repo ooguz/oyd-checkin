@@ -34,6 +34,7 @@ class FakeGateway implements PretixGateway {
     final next = queue.removeAt(0);
     if (next is Completer<RedeemOutcome>) return next.future;
     if (next is Exception) throw next;
+    if (next is Error) throw next;
     return next as RedeemOutcome;
   }
 
@@ -54,7 +55,7 @@ class FakeGateway implements PretixGateway {
 class FakeLabelPrinter implements LabelPrinter {
   final stateN = ValueNotifier(PrinterState.connected);
   final printed = <String>[];
-  Exception? failWith;
+  Object? failWith;
 
   @override
   ValueListenable<PrinterState> get state => stateN;
@@ -76,8 +77,13 @@ class MemoryPrintLog extends PrintLog {
   final entries = <PrintLogEntry>[];
   int _seq = 0;
 
+  Object? failSeq;
+
   @override
-  Future<int> nextSeq() async => ++_seq;
+  Future<int> nextSeq() async {
+    if (failSeq != null) throw failSeq!;
+    return ++_seq;
+  }
 
   @override
   Future<void> append(PrintLogEntry e, {required bool enabled, DateTime? now}) async {

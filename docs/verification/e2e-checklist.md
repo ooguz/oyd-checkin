@@ -48,10 +48,13 @@ Kalıcı değerler `lib/printer/b1_printer.dart` → `PrinterTimings` varsayıla
 | B17 | Uygulamayı arka plana al / geri dön | Kamera ve yazıcı toparlanır | | |
 | B18 | Logu paylaş | JSONL satırları masaüstü şemasıyla uyumlu | | |
 | B19 | Ana ekranda cihaz kurulum QR'ı okut | "Bu bir cihaz kurulum kodu, bilet değil." | | |
+| B20 | Aynı adı masaüstü ve mobil uygulamada bas, yan yana koy | Yazı kalınlığı ve boyutu aynı (Bitter 600; kalın: 800) | | |
+| B21 | Okutup "zaten girmiş" diyaloğu açıkken bileti kamerada tut | İkinci diyalog açılmaz | | |
 
 ## C. Zebra dahili okuyucu (plan Task 16)
 
-README'deki DataWedge ayarı yapıldıktan sonra, Ayarlar → Okuma kaynağı → Dahili okuyucu.
+README'deki DataWedge ayarı yapıldıktan sonra (özellikle **Send characters as events**),
+Ayarlar → Okuma kaynağı → Dahili okuyucu. C2 yalnızca Enter'ı görüyorsa ilk bakılacak ayar budur.
 
 | # | Senaryo | Beklenen | Sonuç |
 |---|---------|----------|-------|

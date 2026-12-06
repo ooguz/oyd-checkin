@@ -174,7 +174,11 @@ class _ScanScreenState extends State<ScanScreen> {
         ),
       );
     }
-    return widget.scannerBuilder(context, _c.onScan);
+    // The camera keeps running under dialogs and pushed screens: only accept
+    // codes while this screen is on top.
+    return widget.scannerBuilder(context, (code) {
+      if (ModalRoute.of(context)?.isCurrent ?? true) _c.onScan(code);
+    });
   }
 
   @override

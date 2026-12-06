@@ -141,6 +141,17 @@ void main() {
     expect(find.text('Sipariş iptal edilmiş.'), findsOneWidget);
   });
 
+  testWidgets('camera codes are ignored while another screen is on top', (t) async {
+    gw.queue.add(const RedeemOk(ada));
+    await t.pumpWidget(screen(controller()));
+    Navigator.of(t.element(find.byType(ScanScreen)))
+        .push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('search'))));
+    await t.pumpAndSettle();
+    emit('secret-ada');
+    await t.pumpAndSettle();
+    expect(gw.redeemCalls, isEmpty);
+  });
+
   testWidgets('no pretix hides search and viewfinder', (t) async {
     await t.pumpWidget(screen(controller(pretix: false)));
     expect(find.byKey(const Key('fake-scanner')), findsNothing);

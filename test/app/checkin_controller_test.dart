@@ -271,6 +271,75 @@ void main() {
     expect(c.state.lastLabel, 'Ada Lovelace');
   });
 
+  test('scan ignored while already-redeemed decision is pending', () async {
+    gw.queue.addAll([const RedeemAlreadyRedeemed(ada), const RedeemOk(ada)]);
+    final c = make();
+    await c.onScan('x');
+    clock = clock.add(const Duration(seconds: 5));
+    await c.onScan('x');
+    await c.onScan('y');
+    expect(gw.redeemCalls, hasLength(1));
+    expect(c.state.result, isA<AlreadyRedeemed>());
+  });
+
+  test('scan ignored while verification is pending', () async {
+    settings = settings.copyWith(verifyBeforePrint: true);
+    gw.queue.addAll([const RedeemOk(ada), const RedeemOk(ada)]);
+    final c = make();
+    await c.onScan('x');
+    clock = clock.add(const Duration(seconds: 5));
+    await c.onScan('y');
+    await c.redeemFromSearch(ada);
+    expect(gw.redeemCalls, hasLength(1));
+    await c.confirmVerified('Ada Lovelace');
+    expect(printer.printed, ['Ada Lovelace']);
+  });
+
+  test('cancel verification then reprint prints the cancelled attendee', () async {
+    const bob = Attendee(
+        positionId: 2, orderCode: 'BOB1', name: 'Bob', company: '', item: '', secret: 'sb');
+    gw.queue.addAll([const RedeemOk(ada), const RedeemOk(bob)]);
+    final c = make();
+    await c.onScan('a');
+    settings = settings.copyWith(verifyBeforePrint: true);
+    await c.onScan('b');
+    c.cancelVerification();
+    await c.reprintLast();
+    expect(printer.printed, ['Ada Lovelace', 'Bob']);
+    expect(logLines().last['pretix_order_code'], 'BOB1');
+  });
+
+  test('unexpected gateway error clears busy and shows an error', () async {
+    gw.queue.add(TypeError());
+    final c = make();
+    await c.onScan('x');
+    expect(c.state.busy, isFalse);
+    expect(c.state.result, isA<Rejected>());
+    gw.queue.add(const RedeemOk(ada));
+    await c.onScan('y');
+    expect(printer.printed, ['Ada Lovelace']);
+  });
+
+  test('printer Error after ok redeem yields PrintFailed and clears busy', () async {
+    printer.failWith = ArgumentError('bad bitmap');
+    gw.queue.add(const RedeemOk(ada));
+    final c = make();
+    await c.onScan('x');
+    expect(c.state.busy, isFalse);
+    expect((c.state.result as PrintFailed).checkedIn, isTrue);
+  });
+
+  test('log failure after a successful print still reports Printed', () async {
+    final mem = MemoryPrintLog()..failSeq = const FileSystemException('disk full');
+    final c = CheckinController(
+        gateway: gw, printer: printer, log: mem, settings: () => settings, now: () => clock);
+    gw.queue.add(const RedeemOk(ada));
+    await c.onScan('x');
+    expect(c.state.busy, isFalse);
+    expect(c.state.result, isA<Printed>());
+    expect(printer.printed, ['Ada Lovelace']);
+  });
+
   test('logging disabled still prints', () async {
     settings = settings.copyWith(loggingEnabled: false);
     gw.queue.add(const RedeemOk(ada));

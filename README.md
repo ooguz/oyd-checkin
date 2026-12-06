@@ -44,7 +44,9 @@ Okuyucu kodu klavye gibi gönderir (keystroke), sonuna Enter ekler. Zebra'da bir
 1. DataWedge → yeni profil (ör. "OYD Check-in").
 2. **Associated apps:** `tr.org.oyd.checkin`, aktivite `*`.
 3. **Barcode input:** açık; *Decoders* içinde **QR Code** açık.
-4. **Keystroke output:** açık; *Basic data formatting* → **Send ENTER key** açık.
+4. **Keystroke output:** açık; *Basic data formatting* → **Send ENTER key** açık;
+   *Key event options* → **Send characters as events** açık (aksi halde DataWedge metni
+   yalnızca odaklı bir metin alanına yazar ve uygulama sadece Enter'ı görür).
 5. **Intent output:** kapalı.
 
 Aynı mekanizma telefona bağlı Bluetooth HID (klavye modlu) okuyucularla da çalışır.
