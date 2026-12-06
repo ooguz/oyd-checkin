@@ -1,0 +1,187 @@
+{
+  "@@locale": "en",
+  "appTitle": "OYD Check-in",
+  "actionContinue": "Continue",
+  "actionCancel": "Cancel",
+  "actionDone": "Done",
+  "actionRetry": "Retry",
+  "actionClose": "Close",
+  "actionPrint": "Print",
+  "actionDelete": "Delete",
+  "actionRemove": "Remove",
+  "errorNetwork": "Could not reach the server. Check the internet connection.",
+  "errorGeneric": "Error: {error}",
+  "@errorGeneric": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "setupPretixTitle": "Connect Pretix device",
+  "setupPretixHint": "In the Pretix admin panel, create a device under Organizer → Devices and scan the setup QR code it shows.",
+  "setupManualEntry": "Enter code manually",
+  "setupUrlLabel": "Pretix address (https://…)",
+  "setupTokenLabel": "Setup token",
+  "setupConnect": "Connect",
+  "setupSkipPretix": "Continue without Pretix",
+  "setupNotSetupCode": "This is not a Pretix device setup code.",
+  "setupInitRejected": "Pretix rejected the setup code (HTTP {status}). Codes work only once; create a new device code in the panel.",
+  "@setupInitRejected": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "setupEventTitle": "Event and check-in list",
+  "setupChooseEvent": "Event",
+  "setupChooseLists": "Check-in lists (at least one)",
+  "setupNoEvents": "This device cannot access any events.",
+  "setupPrinterTitle": "Pair the printer",
+  "setupPrinterHint": "Turn on the B1 printer and pick it from the list.",
+  "setupScanAgain": "Scan again",
+  "setupConnecting": "Connecting…",
+  "setupPrinterFailed": "Could not connect to the printer: {error}",
+  "@setupPrinterFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "setupTestTitle": "Test print",
+  "setupTestHint": "All set. Print a test label if you like.",
+  "setupTestPrint": "Print test label",
+  "setupTestLabel": "Test",
+  "printerConnected": "{name} connected",
+  "@printerConnected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "printerConnecting": "Connecting to printer…",
+  "printerDisconnected": "Printer not connected — reconnecting…",
+  "printerNone": "No printer selected",
+  "changePrinter": "Change printer",
+  "noPretixHint": "Pretix is not connected. Manual printing is available.",
+  "scannerReadyHint": "Scanner ready — press the trigger",
+  "actionSearch": "Search",
+  "actionManual": "Manual",
+  "actionReprint": "Reprint",
+  "actionSettings": "Settings",
+  "actionReinstall": "Set up again",
+  "resultPrinted": "Printed · #{seq}",
+  "@resultPrinted": {
+    "placeholders": {
+      "seq": {
+        "type": "int"
+      }
+    }
+  },
+  "resultReprinted": "Reprinted · #{seq}",
+  "@resultReprinted": {
+    "placeholders": {
+      "seq": {
+        "type": "int"
+      }
+    }
+  },
+  "resultAttention": "Attention: special ticket",
+  "resultCheckedInNotPrinted": "Checked in, printing skipped",
+  "resultPrintFailed": "Checked in, label not printed",
+  "resultPrintFailedManual": "Label not printed",
+  "resultIncomplete": "This list asks check-in questions, which the app does not support yet.",
+  "resultNetwork": "No connection",
+  "resultDeviceRevoked": "Device access was revoked; set it up again.",
+  "resultSetupCode": "This is a device setup code, not a ticket.",
+  "resultPrinterNotReady": "Printer not connected.",
+  "reasonAlreadyRedeemed": "This ticket has already been checked in.",
+  "reasonInvalid": "Invalid or unknown ticket.",
+  "reasonCanceled": "This order has been canceled.",
+  "reasonUnpaid": "Order is not paid.",
+  "reasonRevoked": "This ticket has been revoked.",
+  "reasonBlocked": "This ticket is blocked.",
+  "reasonAmbiguous": "Multiple matching tickets; narrow the check-in lists.",
+  "reasonRules": "Check-in rules blocked this ticket.",
+  "reasonIncomplete": "Order or attendee data is incomplete.",
+  "reasonProduct": "Product rules prevent check-in.",
+  "reasonUnapproved": "Order is not approved yet.",
+  "reasonInvalidTime": "Check-in is not allowed at this time.",
+  "reasonUnknown": "Pretix error ({reason}).",
+  "@reasonUnknown": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyTitle": "Confirm label",
+  "verifyEdit": "Edit",
+  "alreadyTitle": "Already checked in",
+  "alreadyBody": "{name} already checked in ({time}). Print a label anyway?",
+  "@alreadyBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "alreadyBodyNoTime": "{name} already checked in. Print a label anyway?",
+  "@alreadyBodyNoTime": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "printAnyway": "Print anyway",
+  "searchTitle": "Find attendee",
+  "searchHint": "Name, order code or e-mail",
+  "searchMinChars": "Type at least 3 characters.",
+  "searchNoResults": "No results.",
+  "searchForbidden": "This device may not search (Pretix security profile).",
+  "checkedIn": "Checked in",
+  "notCheckedIn": "Not checked in",
+  "manualTitle": "Manual print",
+  "manualHint": "Text to print",
+  "settingsTitle": "Settings",
+  "settingsPretixDevice": "Pretix device",
+  "settingsNoPretix": "Not connected",
+  "settingsConnectPretix": "Connect Pretix device",
+  "settingsEvent": "Event",
+  "settingsChangeEvent": "Change event/lists",
+  "settingsPrinter": "Printer",
+  "settingsDiagnostics": "Printer diagnostics",
+  "settingsScanSource": "Scan source",
+  "scanSourceCamera": "Camera",
+  "scanSourceHardware": "Built-in scanner",
+  "settingsBadge": "Badge template",
+  "settingsBadgeHelp": "Fields: {fields}. Type \\n for a line break.",
+  "@settingsBadgeHelp": {
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsFontSize": "Font size",
+  "settingsBold": "Bold text",
+  "settingsWidth": "Label width (px)",
+  "settingsHeight": "Label height (px)",
+  "settingsDensity": "Density (1–5)",
+  "settingsLabelType": "Label type (1–3)",
+  "settingsCopies": "Copies",
+  "settingsVerify": "Confirm before printing",
+  "settingsLogging": "Keep print log",
+  "settingsLogShare": "Share log",
+  "settingsLogClear": "Clear log",
+  "settingsLogClearConfirm": "Delete all print records?",
+  "settingsRemoveDevice": "Remove device",
+  "settingsRemoveDeviceConfirm": "Remove this phone's Pretix connection? A new setup code is needed to use it again."
+}

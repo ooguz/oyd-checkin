@@ -1,0 +1,160 @@
+import 'dart:io' show Platform;
+import 'dart:ui' show PlatformDispatcher;
+
+import 'package:device_info_plus/device_info_plus.dart';
+import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../pretix/gateway.dart';
+import '../pretix/models.dart';
+import '../pretix/online_gateway.dart';
+import '../printer/b1_printer.dart';
+import '../printer/ble_transport.dart';
+import '../printer/printer_connection.dart';
+import '../storage/print_log.dart';
+import '../storage/secure_store.dart';
+import '../storage/settings.dart';
+import '../ui/setup/setup_flow.dart';
+import 'checkin_controller.dart';
+
+/// Wires storage, printer, Pretix and the check-in controller together.
+class AppServices implements SetupServices {
+  AppServices._({
+    required this.settingsStore,
+    required this.credentials,
+    required this.log,
+    required this.printer,
+    required this.client,
+    required this.creds,
+  }) {
+    checkin = CheckinController(
+      printer: printer,
+      log: log,
+      settings: () => settingsStore.value,
+    );
+    reloadGateway();
+  }
+
+  final SettingsStore settingsStore;
+  final CredentialStore credentials;
+  final PrintLog log;
+  final PrinterConnectionManager printer;
+  final http.Client client;
+  final BleScanner scanner = BleScanner();
+  DeviceCredentials? creds;
+  late final CheckinController checkin;
+
+  AppSettings get settings => settingsStore.value;
+  String get locale => PlatformDispatcher.instance.locale.languageCode;
+
+  static Future<AppServices> create() async {
+    final settings = await SettingsStore.open();
+    final credentials = CredentialStore();
+    final dir = await getApplicationSupportDirectory();
+    final s = AppServices._(
+      settingsStore: settings,
+      credentials: credentials,
+      log: PrintLog(dir),
+      printer: PrinterConnectionManager(connector: (id) => BleNiimbotTransport.connect(id)),
+      client: http.Client(),
+      creds: await credentials.read(),
+    );
+    final id = settings.value.printerId;
+    if (id != null) s.printer.use(id, settings.value.printerName ?? id);
+    return s;
+  }
+
+  @override
+  bool get hasPretix => creds != null;
+
+  /// Rebuilds the gateway after credentials or event changed.
+  void reloadGateway() {
+    final c = creds;
+    final ev = settings.eventSlug;
+    final PretixGateway? g = c != null && ev != null
+        ? OnlinePretixGateway(client: client, creds: c, eventSlug: ev, locale: locale)
+        : null;
+    checkin.setGateway(g, deviceName: c?.deviceName);
+  }
+
+  OnlinePretixGateway _orgGateway() =>
+      OnlinePretixGateway(client: client, creds: creds!, eventSlug: '', locale: locale);
+
+  Future<DeviceIdentity> _identity() async {
+    final info = DeviceInfoPlugin();
+    final pkg = await PackageInfo.fromPlatform();
+    if (Platform.isAndroid) {
+      final a = await info.androidInfo;
+      return DeviceIdentity(
+          hardwareBrand: a.manufacturer,
+          hardwareModel: a.model,
+          osName: 'Android',
+          osVersion: a.version.release,
+          softwareVersion: pkg.version);
+    }
+    final i = await info.iosInfo;
+    return DeviceIdentity(
+        hardwareBrand: 'Apple',
+        hardwareModel: i.utsname.machine,
+        osName: i.systemName,
+        osVersion: i.systemVersion,
+        softwareVersion: pkg.version);
+  }
+
+  @override
+  Future<DeviceCredentials> initializeDevice(SetupHandshake h) async {
+    final c = await PretixDeviceSetup(client).initialize(h, await _identity());
+    await credentials.write(c);
+    creds = c;
+    reloadGateway();
+    return c;
+  }
+
+  /// Revokes the device in Pretix (best effort) and forgets it locally.
+  Future<void> removeDevice() async {
+    final c = creds;
+    if (c != null) {
+      try {
+        await PretixDeviceSetup(client).revoke(c);
+      } on Exception {
+        // Local removal must succeed even when Pretix is unreachable.
+      }
+    }
+    await credentials.clear();
+    creds = null;
+    await settingsStore.save(settings.copyWith(eventSlug: null, eventName: null, listIds: const []));
+    reloadGateway();
+  }
+
+  @override
+  Future<List<PretixEvent>> events() => _orgGateway().events();
+
+  @override
+  Future<List<CheckinList>> checkinLists(String eventSlug) => _orgGateway().checkinLists(eventSlug);
+
+  @override
+  Future<void> saveEvent(PretixEvent e, List<int> listIds) async {
+    await settingsStore.save(settings.copyWith(eventSlug: e.slug, eventName: e.name, listIds: listIds));
+    reloadGateway();
+  }
+
+  @override
+  Stream<List<DiscoveredPrinter>> scanPrinters() => scanner.scan();
+
+  @override
+  Future<void> stopScan() => scanner.stop();
+
+  @override
+  Future<void> usePrinter(DiscoveredPrinter p) async {
+    await printer.use(p.id, p.name);
+    if (printer.state.value != PrinterState.connected) {
+      await printer.forget();
+      throw PrinterDisconnected('Could not connect to ${p.name}');
+    }
+    await settingsStore.save(settings.copyWith(printerId: p.id, printerName: p.name));
+  }
+
+  @override
+  Future<void> testPrint(String text) => printer.printText(text, settings);
+}
