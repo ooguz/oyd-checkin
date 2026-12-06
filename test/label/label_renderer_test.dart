@@ -93,5 +93,8 @@ void main() {
       return labelPreviewImage(r.bitmap);
     });
     await expectLater(img!, matchesGoldenFile('goldens/ada.png'));
-  });
+  },
+      // The golden is generated on Linux (CI); macOS rasterizes glyph edges
+      // slightly differently (~0.5% pixel diff), so compare only on Linux.
+      skip: !Platform.isLinux);
 }
