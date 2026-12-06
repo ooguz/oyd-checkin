@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../label/label_renderer.dart';
+import '../printer/printer_ref.dart';
 
 /// Where ticket codes come from (spec §7.11).
 enum ScanSource { camera, hardware }
@@ -26,6 +27,8 @@ class AppSettings {
     this.printerId,
     this.printerName,
     this.scanSource = ScanSource.camera,
+    this.printerKind = PrinterKind.b1,
+    this.zebraShiftDots = 0,
   });
 
   final String? eventSlug;
@@ -44,6 +47,19 @@ class AppSettings {
   final String? printerId;
   final String? printerName;
   final ScanSource scanSource;
+  final PrinterKind printerKind;
+
+  /// Horizontal ZPL label shift (`^LS`) in dots, −100…100 (Zebra only).
+  final int zebraShiftDots;
+
+  /// The remembered printer, or null when none is saved or its kind is not
+  /// available in this build (a Zebra saved by the Zebra build).
+  PrinterRef? printerRef({required bool zebraEnabled}) {
+    final id = printerId;
+    if (id == null) return null;
+    if (printerKind == PrinterKind.zebra && !zebraEnabled) return null;
+    return PrinterRef(kind: printerKind, id: id, name: printerName ?? id);
+  }
 
   LabelSpec get labelSpec => LabelSpec(
       width: labelWidth, height: labelHeight, fontSize: fontSize.toDouble(), bold: bold);
@@ -67,6 +83,8 @@ class AppSettings {
     Object? printerId = _unset,
     Object? printerName = _unset,
     ScanSource? scanSource,
+    PrinterKind? printerKind,
+    int? zebraShiftDots,
   }) =>
       AppSettings(
         eventSlug: identical(eventSlug, _unset) ? this.eventSlug : eventSlug as String?,
@@ -85,6 +103,8 @@ class AppSettings {
         printerId: identical(printerId, _unset) ? this.printerId : printerId as String?,
         printerName: identical(printerName, _unset) ? this.printerName : printerName as String?,
         scanSource: scanSource ?? this.scanSource,
+        printerKind: printerKind ?? this.printerKind,
+        zebraShiftDots: zebraShiftDots ?? this.zebraShiftDots,
       );
 
   Map<String, dynamic> toJson() => {
@@ -104,6 +124,8 @@ class AppSettings {
         'printerId': printerId,
         'printerName': printerName,
         'scanSource': scanSource.name,
+        'printerKind': printerKind.name,
+        'zebraShiftDots': zebraShiftDots,
       };
 
   /// Reads JSON and clamps every value into its allowed range.
@@ -136,6 +158,8 @@ class AppSettings {
       printerId: s('printerId'),
       printerName: s('printerName'),
       scanSource: s('scanSource') == ScanSource.hardware.name ? ScanSource.hardware : ScanSource.camera,
+      printerKind: s('printerKind') == PrinterKind.zebra.name ? PrinterKind.zebra : PrinterKind.b1,
+      zebraShiftDots: i('zebraShiftDots', d.zebraShiftDots, -100, 100),
     );
   }
 }

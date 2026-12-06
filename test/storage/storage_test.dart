@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oyd_checkin/pretix/models.dart';
+import 'package:oyd_checkin/printer/printer_ref.dart';
 import 'package:oyd_checkin/storage/print_log.dart';
 import 'package:oyd_checkin/storage/secure_store.dart';
 import 'package:oyd_checkin/storage/settings.dart';
@@ -72,6 +73,37 @@ void main() {
       expect((await SettingsStore.open()).value.scanSource, ScanSource.hardware);
       SharedPreferences.setMockInitialValues({'settings_v1': jsonEncode({'scanSource': 'laser'})});
       expect((await SettingsStore.open()).value.scanSource, ScanSource.camera);
+    });
+
+    test('old settings json without printerKind reads as b1', () {
+      final s = AppSettings.fromJson({'printerId': 'AA', 'printerName': 'B1'});
+      expect(s.printerKind, PrinterKind.b1);
+      expect(s.zebraShiftDots, 0);
+    });
+
+    test('printerKind and zebraShiftDots round-trip', () {
+      final s = const AppSettings().copyWith(printerKind: PrinterKind.zebra, zebraShiftDots: -12);
+      final back = AppSettings.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>);
+      expect(back.printerKind, PrinterKind.zebra);
+      expect(back.zebraShiftDots, -12);
+    });
+
+    test('zebraShiftDots clamps to ±100', () {
+      expect(AppSettings.fromJson({'zebraShiftDots': 500}).zebraShiftDots, 100);
+      expect(AppSettings.fromJson({'zebraShiftDots': -500}).zebraShiftDots, -100);
+      expect(AppSettings.fromJson({'printerKind': 'laser'}).printerKind, PrinterKind.b1);
+    });
+
+    test('printerRef hides zebra when flag off', () {
+      final z = const AppSettings(printerId: 'AA', printerName: 'QLN').copyWith(printerKind: PrinterKind.zebra);
+      expect(z.printerRef(zebraEnabled: false), isNull);
+      expect(z.printerRef(zebraEnabled: true),
+          const PrinterRef(kind: PrinterKind.zebra, id: 'AA', name: 'QLN'));
+      const b = AppSettings(printerId: 'BB', printerName: 'B1');
+      const ref = PrinterRef(kind: PrinterKind.b1, id: 'BB', name: 'B1');
+      expect(b.printerRef(zebraEnabled: false), ref);
+      expect(b.printerRef(zebraEnabled: true), ref);
+      expect(const AppSettings().printerRef(zebraEnabled: true), isNull);
     });
 
     test('corrupt json falls back to defaults', () async {

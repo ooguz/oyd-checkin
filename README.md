@@ -52,6 +52,27 @@ Okuyucu kodu klavye gibi gönderir (keystroke), sonuna Enter ekler. Zebra'da bir
 Aynı mekanizma telefona bağlı Bluetooth HID (klavye modlu) okuyucularla da çalışır.
 Kurulumdaki Pretix cihaz QR'ı da okuyucuyla okutulabilir.
 
+## Zebra QLn320 yazıcı (yalnızca Android, ayrı derleme)
+
+NIIMBOT B1'e ek olarak Zebra QLn320, klasik Bluetooth ve ZPL ile kullanılabilir.
+Şimdilik ayrı bir derlemede açıktır; normal derlemede hiçbir Zebra seçeneği görünmez.
+CI her `main` derlemesinde `oyd-checkin-zebra-apk` adıyla bu sürümü de üretir.
+
+```bash
+flutter build apk --release --dart-define=OYD_ZEBRA=true
+```
+
+1. Zebra'yı **Android Ayarlar → Bluetooth**'tan eşleştirin (PIN sorarsa genelde `0000` ya da `1234`).
+2. Uygulamada yazıcı adımında **Eşleşmiş Bluetooth cihazları** altından seçin.
+   Liste boşsa ya da izin hatası görürseniz izni verip **Tekrar tara**'ya basın.
+3. İlk kullanımda **Ayarlar → Yazıcı tanı ekranı → Yazıcıyı hazırla**: yazıcıyı ZPL moduna alır,
+   aralıklı etiketi kalıcı kaydeder ve kalibre eder. Yazıcının ayarlarını yalnızca bu düğme değiştirir.
+4. Rulo değişince **Etiketi kalibre et**. Etiket yana kayık basılıyorsa **Yatay kaydırma** (nokta;
+   8 nokta = 1 mm) ile düzeltip **Test baskısı** ile deneyin.
+
+Baskı ancak Zebra'nın baskı sayacı kopya sayısı kadar artınca "basıldı" sayılır. Kağıt bitti,
+kapak açık ya da zaman aşımında yazıcıdaki iş iptal edilir; "Tekrar bas" ile yeniden basılır.
+
 ## Baskı logu
 
 Her baskı uygulamanın kendi alanındaki `print.log` dosyasına (JSONL) yazılır;
@@ -78,7 +99,7 @@ flutter run            # bağlı telefonda
 - Android: `flutter build apk --release` / `flutter build appbundle` (imzalama ayarları
   `android/key.properties` ile, depoya eklenmez). Play dahili test + GitHub Releases'te APK.
 - iOS: macOS'ta `flutter build ipa`, TestFlight'a yükleme. Deployment target 15.0.
-- CI (`.github/workflows/ci.yml`): analyze, test, imzasız release APK.
+- CI (`.github/workflows/ci.yml`): analyze, test, imzasız release APK (normal ve Zebra derlemesi).
 
 ## Lisans
 

@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oyd_checkin/pretix/models.dart';
 import 'package:oyd_checkin/printer/ble_transport.dart';
+import 'package:oyd_checkin/printer/classic_bt.dart';
+import 'package:oyd_checkin/printer/printer_ref.dart';
+import 'package:oyd_checkin/storage/settings.dart';
 import 'package:oyd_checkin/ui/setup/setup_flow.dart';
 
 import 'helpers.dart';
@@ -15,7 +18,12 @@ class FakeSetup implements SetupServices {
   List<PretixEvent> evs = const [PretixEvent(slug: 'oyd2026', name: 'OYD 2026')];
   List<CheckinList> lists = const [CheckinList(id: 44, name: 'Giriş'), CheckinList(id: 45, name: 'Atölye')];
   (PretixEvent, List<int>)? savedEvent;
-  DiscoveredPrinter? used;
+  PrinterRef? used;
+  List<PairedDevice> paired = const [];
+  Object? pairedError;
+  int pairedCalls = 0;
+  Object? useError;
+  final prepared = <PrinterRef>[];
   final printers = StreamController<List<DiscoveredPrinter>>.broadcast();
   final testPrints = <String>[];
 
@@ -46,7 +54,24 @@ class FakeSetup implements SetupServices {
   Future<void> stopScan() async {}
 
   @override
-  Future<void> usePrinter(DiscoveredPrinter p) async => used = p;
+  Future<void> usePrinter(PrinterRef p) async {
+    final e = useError;
+    if (e != null) throw e;
+    used = p;
+  }
+
+  @override
+  Future<void> prepareZebra(PrinterRef p) async {
+    prepared.add(p);
+    useError = null;
+  }
+
+  @override
+  Future<List<PairedDevice>> pairedPrinters() async {
+    pairedCalls++;
+    if (pairedError != null) throw pairedError!;
+    return paired;
+  }
 
   @override
   Future<void> testPrint(String text) async => testPrints.add(text);
@@ -141,6 +166,17 @@ void main() {
     expect(svc.testPrints, ['Deneme']);
     await t.tap(find.text('Bitir'));
     expect(done, isTrue);
+  });
+
+  test('setupStart: saved printer means no setup; zebra printer in default build reopens the printer step', () {
+    const pretixReady = AppSettings(eventSlug: 'oyd2026', printerId: 'AA', printerName: 'QLN');
+    final zebra = pretixReady.copyWith(printerKind: PrinterKind.zebra);
+    expect(setupStart(pretixReady, hasPretix: true, zebraEnabled: false), isNull);
+    expect(setupStart(zebra, hasPretix: true, zebraEnabled: true), isNull);
+    expect(setupStart(zebra, hasPretix: true, zebraEnabled: false), SetupStep.printer);
+    expect(setupStart(zebra, hasPretix: false, zebraEnabled: false), SetupStep.printer);
+    expect(setupStart(const AppSettings(), hasPretix: false, zebraEnabled: false), SetupStep.pretix);
+    expect(setupStart(const AppSettings(), hasPretix: true, zebraEnabled: false), SetupStep.pretix);
   });
 
   testWidgets('single step finishes after that step', (t) async {

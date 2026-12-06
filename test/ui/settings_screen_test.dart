@@ -11,8 +11,9 @@ void main() {
   var removed = 0;
   var cleared = 0;
 
-  Future<void> open(WidgetTester t, {bool hasPretix = true}) async {
+  Future<void> open(WidgetTester t, {bool hasPretix = true, bool zebraBuild = false}) async {
     await t.pumpWidget(wrap(SettingsScreen(
+      zebraBuild: zebraBuild,
       store: store,
       hasPretix: hasPretix,
       deviceName: hasPretix ? 'Kapı 1' : null,
@@ -113,5 +114,13 @@ void main() {
     await open(t, hasPretix: false);
     expect(find.text('Pretix cihazı bağla'), findsOneWidget);
     expect(find.text('Cihaz bağlantısını kaldır'), findsNothing);
+  });
+
+  testWidgets('zebra build is labelled only in the zebra build', (t) async {
+    await open(t);
+    expect(find.text('Zebra derlemesi'), findsNothing);
+    await open(t, zebraBuild: true);
+    await t.scrollUntilVisible(find.text('Zebra derlemesi'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Zebra derlemesi'), findsOneWidget);
   });
 }

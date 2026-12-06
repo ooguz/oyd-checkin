@@ -31,6 +31,33 @@ class AppLocalizationsTr extends AppLocalizations {
   String get actionPrint => 'Bas';
 
   @override
+  String get actionSave => 'Kaydet';
+
+  @override
+  String get zebraTitle => 'Zebra tanı';
+
+  @override
+  String get zebraPrepare => 'Yazıcıyı hazırla';
+
+  @override
+  String get zebraCalibrate => 'Etiketi kalibre et';
+
+  @override
+  String get zebraStatus => 'Durum';
+
+  @override
+  String get zebraTestPrint => 'Test baskısı';
+
+  @override
+  String get zebraShift => 'Yatay kaydırma (nokta, −100…100)';
+
+  @override
+  String get zebraReady => 'Yazıcı hazır';
+
+  @override
+  String get settingsZebraBuild => 'Zebra derlemesi';
+
+  @override
   String get actionDelete => 'Sil';
 
   @override
@@ -98,6 +125,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get setupConnecting => 'Bağlanıyor…';
+
+  @override
+  String get setupPairedTitle => 'Eşleşmiş Bluetooth cihazları';
+
+  @override
+  String get setupPairedEmpty =>
+      'Zebra yazıcıyı önce Android Bluetooth ayarlarından eşleştirin.';
 
   @override
   String setupPrinterFailed(String error) {

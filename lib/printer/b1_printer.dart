@@ -20,6 +20,13 @@ class PrinterBusy extends PrinterException {
   PrinterBusy(super.message);
 }
 
+/// The printer reported a condition that prevents printing (paper out,
+/// cover open, …) or the job could not be confirmed. [message] is shown to
+/// the operator as is.
+class PrinterFault extends PrinterException {
+  PrinterFault(super.message);
+}
+
 class PrinterDisconnected extends PrinterException {
   PrinterDisconnected([super.message = 'Printer disconnected']);
 }

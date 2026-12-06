@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'app/app_services.dart';
+import 'build_flags.dart';
 import 'l10n/app_localizations.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'label/label_renderer.dart';
+import 'printer/printer_ref.dart';
+import 'printer/zebra/zebra_driver.dart';
 import 'ui/debug_printer_screen.dart';
 import 'ui/dialogs.dart';
 import 'ui/manual_print_screen.dart';
@@ -12,6 +15,7 @@ import 'ui/scan_screen.dart';
 import 'ui/search_screen.dart';
 import 'ui/settings_screen.dart';
 import 'ui/setup/setup_flow.dart';
+import 'ui/zebra_debug_screen.dart';
 
 const oydPurple = Color(0xFF4C2447);
 
@@ -30,7 +34,9 @@ class OydCheckinApp extends StatefulWidget {
 }
 
 class _OydCheckinAppState extends State<OydCheckinApp> {
-  late bool _setupDone = widget.services.settings.printerId != null;
+  late final SetupStep? _start = setupStart(widget.services.settings,
+      hasPretix: widget.services.hasPretix, zebraEnabled: zebraEnabled);
+  late bool _setupDone = _start == null;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +49,7 @@ class _OydCheckinAppState extends State<OydCheckinApp> {
           ? HomeShell(services: widget.services)
           : SetupFlow(
               services: widget.services,
+              startAt: _start ?? SetupStep.pretix,
               onDone: () => setState(() => _setupDone = true),
             ),
     );
@@ -94,11 +101,23 @@ class _HomeShellState extends State<HomeShell> {
           await _connectPretix();
         },
         onDiagnostics: () async {
-          // A B1 accepts one BLE central: release it while diagnostics runs.
+          // A printer accepts one link: release it while diagnostics runs.
+          final ref = s.settings.printerRef(zebraEnabled: zebraEnabled);
           await s.printer.forget();
-          await _push((_) => const DebugPrinterScreen());
-          final id = s.settings.printerId;
-          if (id != null) await s.printer.use(id, s.settings.printerName ?? id);
+          if (ref?.kind == PrinterKind.zebra) {
+            ZebraDriver? diag;
+            await _push((_) => ZebraDebugScreen(
+                  store: s.settingsStore,
+                  connect: () async =>
+                      diag = ZebraDriver(await s.classicBt.connect(ref!.id), checkLanguage: false),
+                ));
+            // Close the diagnostics link before the manager reconnects: the
+            // screen's own dispose-time close is not awaited.
+            await diag?.close();
+          } else {
+            await _push((_) => const DebugPrinterScreen());
+          }
+          if (ref != null) await s.printer.use(ref);
         },
         onShareLog: () => SharePlus.instance.share(ShareParams(files: [XFile(s.log.file.path)])),
         onClearLog: s.log.clear,

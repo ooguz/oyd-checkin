@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../pretix/models.dart';
 import '../../printer/ble_transport.dart';
+import '../../printer/classic_bt.dart';
+import '../../printer/printer_ref.dart';
+import '../../storage/settings.dart';
 import '../code_scanner.dart';
 import 'event_list_step.dart';
 import 'pretix_device_step.dart';
@@ -21,11 +24,26 @@ abstract interface class SetupServices {
   Future<void> stopScan();
 
   /// Connects to and remembers [p].
-  Future<void> usePrinter(DiscoveredPrinter p);
+  Future<void> usePrinter(PrinterRef p);
+
+  /// Classic Bluetooth devices bonded in Android settings (Zebra build).
+  Future<List<PairedDevice>> pairedPrinters();
+
+  /// "Yazıcıyı hazırla" for a Zebra that is not in ZPL mode (spec §5.8).
+  Future<void> prepareZebra(PrinterRef p);
   Future<void> testPrint(String text);
 }
 
 enum SetupStep { pretix, event, printer, test }
+
+/// Where first-run setup starts, or null when it is not needed. A printer
+/// saved by another build that this build cannot use (a Zebra in the default
+/// build) sends the user back to the printer step.
+SetupStep? setupStart(AppSettings s, {required bool hasPretix, required bool zebraEnabled}) {
+  if (s.printerRef(zebraEnabled: zebraEnabled) != null) return null;
+  final hadSetup = s.printerId != null && (!hasPretix || s.eventSlug != null);
+  return hadSetup ? SetupStep.printer : SetupStep.pretix;
+}
 
 /// First-run setup (spec §7.1). With [single], only [startAt] is shown —
 /// used by settings for "change event" / "change printer".
