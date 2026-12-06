@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -35,6 +36,23 @@ class AppServices implements SetupServices {
     );
     reloadGateway();
   }
+
+  @visibleForTesting
+  factory AppServices.forTest({
+    required SettingsStore settingsStore,
+    required CredentialStore credentials,
+    required PrintLog log,
+    required PrinterConnectionManager printer,
+    required http.Client client,
+    DeviceCredentials? creds,
+  }) =>
+      AppServices._(
+          settingsStore: settingsStore,
+          credentials: credentials,
+          log: log,
+          printer: printer,
+          client: client,
+          creds: creds);
 
   final SettingsStore settingsStore;
   final CredentialStore credentials;

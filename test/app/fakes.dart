@@ -25,6 +25,7 @@ class FakeGateway implements PretixGateway {
   final redeemCalls = <({String secret, List<int> lists, String nonce})>[];
   List<Attendee> searchResult = const [];
   Object? searchError;
+  final searchQueries = <String>[];
 
   @override
   Future<RedeemOutcome> redeem(
@@ -38,6 +39,7 @@ class FakeGateway implements PretixGateway {
 
   @override
   Future<List<Attendee>> search({required String query, required List<int> lists}) async {
+    searchQueries.add(query);
     if (searchError != null) throw searchError!;
     return searchResult;
   }

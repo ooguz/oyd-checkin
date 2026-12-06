@@ -2,8 +2,15 @@ import 'package:flutter/material.dart';
 
 import 'app/app_services.dart';
 import 'l10n/app_localizations.dart';
+import 'package:share_plus/share_plus.dart';
+
 import 'label/label_renderer.dart';
+import 'ui/debug_printer_screen.dart';
+import 'ui/dialogs.dart';
+import 'ui/manual_print_screen.dart';
 import 'ui/scan_screen.dart';
+import 'ui/search_screen.dart';
+import 'ui/settings_screen.dart';
 import 'ui/setup/setup_flow.dart';
 
 const oydPurple = Color(0xFF4C2447);
@@ -62,21 +69,51 @@ class _HomeShellState extends State<HomeShell> {
   Future<void> _setupStep(SetupStep step) =>
       _push((c) => SetupFlow(services: s, startAt: step, single: true, onDone: () => Navigator.pop(c)));
 
-  Future<void> _reinstall() async {
-    await s.forgetDevice();
+  Future<void> _connectPretix() async {
     await _setupStep(SetupStep.pretix);
     if (s.hasPretix) await _setupStep(SetupStep.event);
   }
+
+  Future<void> _reinstall() async {
+    await s.forgetDevice();
+    await _connectPretix();
+  }
+
+  LabelPreviewer get _previewer =>
+      (text) async => labelPreviewImage((await renderLabel(text, s.settings.labelSpec)).bitmap);
+
+  void _settings() => _push((c) => SettingsScreen(
+        store: s.settingsStore,
+        hasPretix: s.hasPretix,
+        deviceName: s.creds?.deviceName,
+        logExists: () => s.log.file.existsSync(),
+        onChangeEvent: () => _setupStep(SetupStep.event),
+        onChangePrinter: () => _setupStep(SetupStep.printer),
+        onConnectPretix: () async {
+          Navigator.pop(c);
+          await _connectPretix();
+        },
+        onDiagnostics: () async {
+          // A B1 accepts one BLE central: release it while diagnostics runs.
+          await s.printer.forget();
+          await _push((_) => const DebugPrinterScreen());
+          final id = s.settings.printerId;
+          if (id != null) await s.printer.use(id, s.settings.printerName ?? id);
+        },
+        onShareLog: () => SharePlus.instance.share(ShareParams(files: [XFile(s.log.file.path)])),
+        onClearLog: s.log.clear,
+        onRemoveDevice: s.removeDevice,
+      ));
 
   @override
   Widget build(BuildContext context) => ScanScreen(
         controller: s.checkin,
         printer: s.printer,
         eventName: s.settings.eventName,
-        previewer: (text) async => labelPreviewImage((await renderLabel(text, s.settings.labelSpec)).bitmap),
-        onSearch: () {},
-        onManual: () {},
-        onSettings: () {},
+        previewer: _previewer,
+        onSearch: () => _push((_) => SearchScreen(controller: s.checkin)),
+        onManual: () => _push((_) => ManualPrintScreen(controller: s.checkin, previewer: _previewer)),
+        onSettings: _settings,
         onChangePrinter: () => _setupStep(SetupStep.printer),
         onReinstall: _reinstall,
       );
