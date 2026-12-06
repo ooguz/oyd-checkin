@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show PlatformException;
 
 import '../../l10n/app_localizations.dart';
 import '../../build_flags.dart';
+import '../../printer/b1_printer.dart' show PrinterException, PrinterFault;
 import '../../printer/ble_transport.dart';
 import '../../printer/classic_bt.dart';
 import '../../printer/printer_ref.dart';
@@ -30,6 +31,8 @@ class _PrinterStepState extends State<PrinterStep> {
   String? _pairedError;
   String? _connectingId;
   String? _error;
+  PrinterRef? _faultRef; // a Zebra that failed with a fault: offer "Yazıcıyı hazırla"
+  bool _pairedRequested = false;
 
   bool get _showPaired => widget.showPaired ?? (zebraEnabled && Platform.isAndroid);
 
@@ -56,13 +59,49 @@ class _PrinterStepState extends State<PrinterStep> {
       _found = const [];
       _error = null;
       _pairedError = null;
+      _faultRef = null;
     });
-    if (_showPaired) _loadPaired();
+    _pairedRequested = false;
     _sub = widget.services.scanPrinters().listen(
-          (l) => setState(() => _found = l),
-          onError: (Object e) =>
-              setState(() => _error = AppLocalizations.of(context).errorGeneric(e.toString())),
-        );
+      (l) {
+        setState(() => _found = l);
+        _afterScanStarted();
+      },
+      onError: (Object e) {
+        setState(() => _error = AppLocalizations.of(context).errorGeneric(e.toString()));
+        _afterScanStarted();
+      },
+    );
+  }
+
+  /// The BLE scan asks for the Bluetooth permissions first; the bonded list is
+  /// read only after that, so the two never race for the permission dialog.
+  void _afterScanStarted() {
+    if (!_showPaired || _pairedRequested) return;
+    _pairedRequested = true;
+    _loadPaired();
+  }
+
+  Future<void> _prepare(PrinterRef p) async {
+    final l = AppLocalizations.of(context);
+    setState(() {
+      _connectingId = p.id;
+      _error = null;
+      _faultRef = null;
+    });
+    try {
+      await widget.services.prepareZebra(p);
+    } on Exception catch (e) {
+      if (mounted) {
+        setState(() {
+          _connectingId = null;
+          _faultRef = p;
+          _error = l.setupPrinterFailed(e is PrinterException ? e.message : e.toString());
+        });
+      }
+      return;
+    }
+    if (mounted) await _use(p);
   }
 
   Future<void> _use(PrinterRef p) async {
@@ -70,6 +109,7 @@ class _PrinterStepState extends State<PrinterStep> {
     setState(() {
       _connectingId = p.id;
       _error = null;
+      _faultRef = null;
     });
     unawaited(_sub?.cancel());
     _sub = null;
@@ -80,7 +120,8 @@ class _PrinterStepState extends State<PrinterStep> {
       if (mounted) {
         setState(() {
           _connectingId = null;
-          _error = l.setupPrinterFailed(e.toString());
+          if (e is PrinterFault && p.kind == PrinterKind.zebra) _faultRef = p;
+          _error = l.setupPrinterFailed(e is PrinterException ? e.message : e.toString());
         });
       }
       return;
@@ -106,6 +147,14 @@ class _PrinterStepState extends State<PrinterStep> {
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        ),
+      if (_faultRef != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: FilledButton(
+            onPressed: _connectingId == null ? () => _prepare(_faultRef!) : null,
+            child: Text(l.zebraPrepare),
+          ),
         ),
       Expanded(
         child: ListView(children: [

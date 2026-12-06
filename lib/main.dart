@@ -105,10 +105,15 @@ class _HomeShellState extends State<HomeShell> {
           final ref = s.settings.printerRef(zebraEnabled: zebraEnabled);
           await s.printer.forget();
           if (ref?.kind == PrinterKind.zebra) {
+            ZebraDriver? diag;
             await _push((_) => ZebraDebugScreen(
                   store: s.settingsStore,
-                  connect: () async => ZebraDriver(await s.classicBt.connect(ref!.id), checkLanguage: false),
+                  connect: () async =>
+                      diag = ZebraDriver(await s.classicBt.connect(ref!.id), checkLanguage: false),
                 ));
+            // Close the diagnostics link before the manager reconnects: the
+            // screen's own dispose-time close is not awaited.
+            await diag?.close();
           } else {
             await _push((_) => const DebugPrinterScreen());
           }

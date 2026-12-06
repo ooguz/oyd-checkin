@@ -1,11 +1,10 @@
 package tr.org.oyd.oyd_checkin
 
 import android.Manifest
-import android.app.Activity
+import android.content.Context
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
-import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
@@ -24,13 +23,12 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Classic Bluetooth (RFCOMM/SPP) byte pipe for the Zebra QLn320
  * (spec 2026-12-07 §5.5). Channels: `oyd/bt_classic`, `oyd/bt_classic/events`.
  */
-class ClassicBtPlugin(private val activity: Activity, messenger: BinaryMessenger) :
+class ClassicBtPlugin(private val context: Context, messenger: BinaryMessenger) :
     MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
 
     companion object {
         private val SPP: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
         private const val CONNECT_TIMEOUT_MS = 10_000L
-        private const val PERMISSION_REQUEST = 4711
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -39,9 +37,22 @@ class ClassicBtPlugin(private val activity: Activity, messenger: BinaryMessenger
     private val sockets = ConcurrentHashMap<String, BluetoothSocket>()
     private var sink: EventChannel.EventSink? = null
 
+    private val methodChannel = MethodChannel(messenger, "oyd/bt_classic")
+    private val eventChannel = EventChannel(messenger, "oyd/bt_classic/events")
+
     init {
-        MethodChannel(messenger, "oyd/bt_classic").setMethodCallHandler(this)
-        EventChannel(messenger, "oyd/bt_classic/events").setStreamHandler(this)
+        methodChannel.setMethodCallHandler(this)
+        eventChannel.setStreamHandler(this)
+    }
+
+    /** Closes every link and stops the threads; the engine is going away. */
+    fun dispose() {
+        methodChannel.setMethodCallHandler(null)
+        eventChannel.setStreamHandler(null)
+        sink = null
+        for (address in sockets.keys.toList()) closeSocket(address)
+        connector.shutdownNow()
+        writer.shutdownNow()
     }
 
     override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
@@ -55,14 +66,17 @@ class ClassicBtPlugin(private val activity: Activity, messenger: BinaryMessenger
     private fun emit(event: Map<String, Any>) = main.post { sink?.success(event) }
 
     private fun adapter(): BluetoothAdapter? =
-        (activity.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager?)?.adapter
+        (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager?)?.adapter
 
-    /** Null when ready, else an error code (and asks for the permission). */
+    /**
+     * Null when ready, else an error code. The permission itself is requested
+     * by the app's BLE scan (flutter_blue_plus) before the bonded list is read,
+     * so this bridge never opens a second, competing permission dialog.
+     */
     private fun notReady(): String? {
         if (Build.VERSION.SDK_INT >= 31 &&
-            activity.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+            context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
         ) {
-            activity.requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), PERMISSION_REQUEST)
             return "permission"
         }
         val a = adapter() ?: return "bt_unavailable"
@@ -115,7 +129,10 @@ class ClassicBtPlugin(private val activity: Activity, messenger: BinaryMessenger
         connector.execute {
             try {
                 val a = adapter()!!
-                a.cancelDiscovery()
+                try {
+                    a.cancelDiscovery() // needs BLUETOOTH_SCAN on Android 12+; best effort
+                } catch (_: SecurityException) {
+                }
                 val device = a.getRemoteDevice(address)
                 var s = device.createRfcommSocketToServiceRecord(SPP)
                 pending = s

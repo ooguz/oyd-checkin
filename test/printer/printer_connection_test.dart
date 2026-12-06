@@ -9,7 +9,11 @@ import 'package:oyd_checkin/printer/printer_ref.dart';
 import 'package:oyd_checkin/printer/raster.dart';
 import 'package:oyd_checkin/storage/settings.dart';
 
+import 'package:oyd_checkin/printer/zebra/zebra_driver.dart';
+
 import 'b1_printer_test.dart' show fast;
+import 'zebra/fake_zebra.dart';
+import 'zebra/zebra_driver_test.dart' show fastZ;
 import 'fake_transport.dart';
 
 Future<RenderedLabel> fakeRender(String text, LabelSpec spec) async => RenderedLabel(
@@ -63,6 +67,43 @@ void main() {
     await m.use(ref);
     expect(refs.single, ref);
     expect(m.current, ref);
+  });
+
+  test('a printer fault on open (Zebra not in ZPL mode) stops retrying and is kept as lastError', () async {
+    var connects = 0;
+    m = PrinterConnectionManager(
+      connector: (ref) async {
+        connects++;
+        return ZebraDriver(FakeZebra()
+          ..silentHs = true
+          ..language = 'line_print', timings: fastZ);
+      },
+      reconnectDelay: const Duration(milliseconds: 10),
+      render: fakeRender,
+    );
+    await m.use(const PrinterRef(kind: PrinterKind.zebra, id: '00:11', name: 'QLN'));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(m.state.value, PrinterState.disconnected);
+    expect(connects, 1);
+    expect(m.lastError, isA<PrinterFault>());
+  });
+
+  test('a Zebra driver connects, prints and reconnects after a drop', () async {
+    final fakes = <FakeZebra>[];
+    m = PrinterConnectionManager(
+      connector: (ref) async => ZebraDriver(fakes.last, timings: fastZ),
+      reconnectDelay: const Duration(milliseconds: 10),
+      render: fakeRender,
+    );
+    fakes.add(FakeZebra());
+    await m.use(const PrinterRef(kind: PrinterKind.zebra, id: '00:11', name: 'QLN'));
+    expect(m.state.value, PrinterState.connected);
+    await m.printText('Ada', const AppSettings(copies: 2));
+    expect(fakes.single.odometer, 1002);
+    fakes.add(FakeZebra());
+    fakes.first.dropLink();
+    await until(() => m.state.value == PrinterState.connected && fakes.last.sent.isNotEmpty);
+    expect(m.state.value, PrinterState.connected);
   });
 
   test('printText renders and prints with settings', () async {

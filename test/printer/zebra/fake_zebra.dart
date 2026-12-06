@@ -114,6 +114,12 @@ class FakeZebra implements NiimbotTransport {
     }
   }
 
+  /// Simulates the printer switching off.
+  void dropLink() {
+    _closed = true;
+    _connected.add(false);
+  }
+
   @override
   Future<void> close() async {
     _closed = true;

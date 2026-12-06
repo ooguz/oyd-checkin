@@ -28,6 +28,9 @@ abstract interface class SetupServices {
 
   /// Classic Bluetooth devices bonded in Android settings (Zebra build).
   Future<List<PairedDevice>> pairedPrinters();
+
+  /// "Yazıcıyı hazırla" for a Zebra that is not in ZPL mode (spec §5.8).
+  Future<void> prepareZebra(PrinterRef p);
   Future<void> testPrint(String text);
 }
 

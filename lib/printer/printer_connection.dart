@@ -36,6 +36,7 @@ class PrinterConnectionManager implements LabelPrinter {
 
   final _state = ValueNotifier<PrinterState>(PrinterState.none);
   PrinterRef? _ref;
+  Object? _lastError;
   int _generation = 0; // bumps on use/forget so stale callbacks are ignored
   PrinterDriver? _printer;
   StreamSubscription<bool>? _linkSub;
@@ -53,11 +54,15 @@ class PrinterConnectionManager implements LabelPrinter {
   /// The remembered printer, if any.
   PrinterRef? get current => _ref;
 
+  /// Why the last connection attempt failed (null after a success).
+  Object? get lastError => _lastError;
+
   /// Remembers [ref] and connects; returns after the first attempt.
   Future<void> use(PrinterRef ref) async {
     await _teardown();
     final gen = ++_generation;
     _ref = ref;
+    _lastError = null;
     await _connect(gen);
   }
 
@@ -100,14 +105,18 @@ class PrinterConnectionManager implements LabelPrinter {
       });
       await p.open();
       if (gen != _generation) return;
+      _lastError = null;
       _missed = 0;
       _state.value = PrinterState.connected;
       _heartbeat = Timer.periodic(heartbeatInterval, (_) => _beat(gen));
-    } on Object {
+    } on Object catch (e) {
       if (gen != _generation) return;
+      _lastError = e;
       await _teardown();
       _state.value = PrinterState.disconnected;
-      _scheduleRetry(gen);
+      // A fault (e.g. a Zebra not in ZPL mode) needs the operator; retrying
+      // would only repeat it.
+      if (e is! PrinterFault) _scheduleRetry(gen);
     }
   }
 

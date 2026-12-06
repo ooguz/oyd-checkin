@@ -78,6 +78,13 @@ void main() {
     expect(f.cancels, 0);
   });
 
+  test('a job still in the printer is cancelled and the new print fails', () async {
+    f.remaining = 2; // labels of an earlier job the driver lost track of
+    await expectLater(print(1), throwsA(isA<PrinterFault>()));
+    expect(f.cancels, 1);
+    expect(f.jobs, isEmpty);
+  });
+
   test('unreadable odometer throws PrinterFault before sending the job', () async {
     f.odometerUnreadable = true;
     await expectLater(

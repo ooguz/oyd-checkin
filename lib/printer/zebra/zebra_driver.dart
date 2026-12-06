@@ -27,6 +27,7 @@ class ZebraTimings {
 
 const _notZpl = 'Zebra ZPL modunda değil — Ayarlar → Yazıcı tanı → Yazıcıyı hazırla';
 const _unverified = 'Zebra baskıyı doğrulayamadı';
+const _leftover = 'Zebra: önceki iş iptal edildi, tekrar basın';
 
 enum _Kind { hs, sgd }
 
@@ -178,6 +179,13 @@ class ZebraDriver implements PrinterDriver {
         final before = await _status();
         final fault = before.faultText;
         if (fault != null) throw PrinterFault(fault);
+        if (before.formatsInBuffer > 0 || before.labelsRemaining > 0) {
+          // An earlier job is still in the printer (e.g. the link dropped
+          // mid-job). Its labels would advance the odometer and be credited
+          // to this print, so cancel it and let the operator print again.
+          await _cancel();
+          throw PrinterFault(_leftover);
+        }
         final start = await _odometer();
         if (start == null) throw PrinterFault(_unverified);
 

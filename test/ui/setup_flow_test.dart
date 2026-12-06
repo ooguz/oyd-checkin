@@ -21,6 +21,9 @@ class FakeSetup implements SetupServices {
   PrinterRef? used;
   List<PairedDevice> paired = const [];
   Object? pairedError;
+  int pairedCalls = 0;
+  Object? useError;
+  final prepared = <PrinterRef>[];
   final printers = StreamController<List<DiscoveredPrinter>>.broadcast();
   final testPrints = <String>[];
 
@@ -51,10 +54,21 @@ class FakeSetup implements SetupServices {
   Future<void> stopScan() async {}
 
   @override
-  Future<void> usePrinter(PrinterRef p) async => used = p;
+  Future<void> usePrinter(PrinterRef p) async {
+    final e = useError;
+    if (e != null) throw e;
+    used = p;
+  }
+
+  @override
+  Future<void> prepareZebra(PrinterRef p) async {
+    prepared.add(p);
+    useError = null;
+  }
 
   @override
   Future<List<PairedDevice>> pairedPrinters() async {
+    pairedCalls++;
     if (pairedError != null) throw pairedError!;
     return paired;
   }

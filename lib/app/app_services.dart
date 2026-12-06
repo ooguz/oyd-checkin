@@ -196,10 +196,23 @@ class AppServices implements SetupServices {
   Future<void> usePrinter(PrinterRef p) async {
     await printer.use(p);
     if (printer.state.value != PrinterState.connected) {
+      final err = printer.lastError;
       await printer.forget();
+      if (err is PrinterFault) throw err;
       throw PrinterDisconnected('Could not connect to ${p.name}');
     }
     await settingsStore.save(settings.copyWith(printerId: p.id, printerName: p.name, printerKind: p.kind));
+  }
+
+  @override
+  Future<void> prepareZebra(PrinterRef p) async {
+    await printer.forget(); // the printer accepts one link
+    final d = ZebraDriver(await classicBt.connect(p.id), checkLanguage: false);
+    try {
+      await d.prepare();
+    } finally {
+      await d.close();
+    }
   }
 
   @override
