@@ -119,6 +119,16 @@ Beklenen: `✓ Built IPA to build/ios/ipa` (~23 MB, arşiv+IPA ~2 dk). Her yeni 
 artmalı (2, 3, …); kullanıcıya görünen sürüm `pubspec.yaml`'daki `1.0.0`.
 
 Yükleme (biri yeterli):
+- Komut satırından, Xcode'da oturum açmış Apple hesabıyla (ilk yükleme
+  böyle yapıldı):
+  ```bash
+  xcodebuild -exportArchive -archivePath build/ios/archive/Runner.xcarchive \
+    -exportOptionsPlist ios/ExportOptions.upload.plist \
+    -exportPath build/ios/upload -allowProvisioningUpdates
+  ```
+  Beklenen: `Upload succeeded.` ve `** EXPORT SUCCEEDED **`. Yükleme
+  `--build-number` ile verilen numarayı kullanır
+  (`manageAppVersionAndBuildNumber = false`).
 - Mac App Store'dan **Transporter** → `.ipa` dosyasını sürükleyin → Deliver.
 - veya `open build/ios/archive/Runner.xcarchive` → Organizer → Distribute
   App → App Store Connect → Upload.
@@ -187,6 +197,11 @@ CocoaPods 1.17.0, Flutter 3.47.6) karşılaşılanlar ve yapılan düzeltmeler:
   Tek uyarı: "Launch image is set to the default placeholder". Yüklemeye
   engel değil ama mağaza öncesi `ios/Runner/Assets.xcassets/LaunchImage.imageset`
   değiştirilmeli.
+- **İlk TestFlight yüklemesi (1.0.0 build 1) başarılı:** yukarıdaki
+  `xcodebuild -exportArchive` komutuyla. App Store Connect uyarısı: derleme
+  iOS 26.2 SDK ile yapıldı; **Nisan 2027'den itibaren yüklemeler iOS 27 SDK
+  (Xcode 27) gerektirecek.** O tarihten sonraki ilk derlemeden önce Xcode'u
+  güncelleyin.
 - **`project.pbxproj` yorum farkları:** Xcode ve CocoaPods dosyayı biraz
   farklı yazıyor (Swift paketi yorumundaki yol, boş `inputPaths`/`outputPaths`).
   Yalnızca biçim farkı. Her derlemede `pod install` çalıştığı için repoda
